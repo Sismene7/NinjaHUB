@@ -1,0 +1,40 @@
+{# Transcrição do corte, com as frases de antes e depois para ajustar onde ele começa e termina. #}
+{% if erro %}
+<p class="mut">{{ erro }}</p>
+{% else %}
+<div class="transcricao" data-ini="{{ c.inicio }}" data-fim="{{ c.fim }}" data-max="{{ limite }}">
+  <p class="mut peq" style="margin:0 0 8px">
+    Trecho atual: <b>{{ c.inicio|tempo }} → {{ c.fim|tempo }}</b> no episódio ({{ (c.fim - c.inicio)|duracao }} antes de tirar as pausas).
+    {% if tem_mapa %}Clique numa frase para ir até ela no vídeo.{% endif %}
+    {% if pode_ajustar %}Para mudar o trecho, use “começar aqui” e “terminar aqui”: o vídeo é refeito sem chamar a IA.{% endif %}
+  </p>
+  {% for parte in partes %}
+  {% if partes|length > 1 %}<h3>Parte {{ loop.index }}: {{ parte.titulo }} <span class="mut peq">({{ parte.inicio|tempo }}–{{ parte.fim|tempo }})</span></h3>{% endif %}
+  <ol class="frases">
+    {% for s in parte.segmentos %}
+    <li class="frase {{ 'dentro' if s.dentro else 'fora' }} {{ 'primeira' if s.primeira }} {{ 'ultima' if s.ultima }} {{ 'excluida' if s.excluida }}"
+        data-ini="{{ s.start }}" data-fim="{{ s.end }}" {% if s.tv is not none %}data-tv="{{ s.tv }}"{% endif %}>
+      <span class="t">{{ s.start|tempo }}</span>
+      <span class="txt">{{ s.text }}</span>
+      {% if pode_ajustar %}
+      <span class="marcar">
+        <button type="button" class="mini" data-marcar="inicio" title="O corte começa nesta frase">começar aqui</button>
+        <button type="button" class="mini" data-marcar="fim" title="O corte termina nesta frase">terminar aqui</button>
+        <button type="button" class="mini" data-marcar="excluir" title="Remover esta frase do meio do vídeo">{{ 'restaurar' if s.excluida else 'cortar' }}</button>
+      </span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% endfor %}
+  {% if pode_ajustar %}
+  <div class="novo-trecho" hidden>
+    <span>Novo trecho: <b class="nt-txt"></b></span>
+    <input type="hidden" name="inicio"><input type="hidden" name="fim"><input type="hidden" name="excluir">
+    <button type="button" class="btn ok peq" data-enviar-trecho hx-post="/corte/{{ c.id }}/trecho" hx-include="closest form"
+            hx-target="#corte-{{ c.id }}" hx-swap="outerHTML">Refazer com este trecho</button>
+    <button type="button" class="btn peq" data-cancelar-trecho>Cancelar</button>
+  </div>
+  {% endif %}
+</div>
+{% endif %}

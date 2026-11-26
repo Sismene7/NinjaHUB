@@ -1,0 +1,349 @@
+{
+  "maquina": "pc-linux",
+  "data": "2026-10-28T19:30:42",
+  "url": "https://www.youtube.com/watch?v=ozhjqFK8uD0",
+  "repeticoes": 3,
+  "info": {
+    "sistema": "Linux 7.0.0-34-generic",
+    "cpu": "AMD Ryzen 5 5500X3D 6-Core Processor",
+    "ram_gb": 23,
+    "gpu": "NVIDIA GeForce RTX 5060, 595.91.07, 8151 MiB",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+    "encoder": "-c:v h264_nvenc -preset p5",
+    "whisper": "large-v3-turbo",
+    "motor_whisper": "faster-whisper (CUDA float16)",
+    "python": "3.12.3"
+  },
+  "cortes": [
+    {
+      "id": 6,
+      "formato": "curto",
+      "inicio": 289,
+      "fim": 377
+    },
+    {
+      "id": 7,
+      "formato": "curto",
+      "inicio": 1831,
+      "fim": 1901
+    },
+    {
+      "id": 8,
+      "formato": "curto",
+      "inicio": 3936,
+      "fim": 4020
+    },
+    {
+      "id": 9,
+      "formato": "curto",
+      "inicio": 1919,
+      "fim": 1979
+    },
+    {
+      "id": 10,
+      "formato": "curto",
+      "inicio": 430,
+      "fim": 514
+    },
+    {
+      "id": 11,
+      "formato": "longo",
+      "inicio": 289,
+      "fim": 752
+    },
+    {
+      "id": 12,
+      "formato": "longo",
+      "inicio": 1589,
+      "fim": 3227
+    }
+  ],
+  "audio_s": 4616.7,
+  "simultaneos": 4,
+  "maquina_s": {
+    "transcribe": {
+      "mediana": 121.9,
+      "min": 121.39,
+      "max": 122.15,
+      "valores": [
+        121.9,
+        122.15,
+        121.39
+      ]
+    },
+    "edicao": {
+      "mediana": 580.06,
+      "min": 570.1,
+      "max": 581.29,
+      "valores": [
+        570.1,
+        581.29,
+        580.06
+      ]
+    },
+    "tirar_pausas": {
+      "mediana": 0.02,
+      "min": 0.02,
+      "max": 0.03,
+      "valores": [
+        0.02,
+        0.02,
+        0.03
+      ]
+    },
+    "render_curtos": {
+      "mediana": 427.55,
+      "min": 415.48,
+      "max": 442.99,
+      "valores": [
+        415.48,
+        442.99,
+        427.55
+      ]
+    },
+    "render_longos": {
+      "mediana": 906.1,
+      "min": 890.06,
+      "max": 916.05,
+      "valores": [
+        890.06,
+        916.05,
+        906.1
+      ]
+    },
+    "total": {
+      "mediana": 701.45,
+      "min": 692.01,
+      "max": 703.44,
+      "valores": [
+        692.01,
+        703.44,
+        701.45
+      ]
+    }
+  },
+  "por_corte": {
+    "6": {
+      "tirar_pausas": {
+        "mediana": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "valores": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "render": {
+        "mediana": 99.6,
+        "min": 98.65,
+        "max": 100.94,
+        "valores": [
+          99.6,
+          100.94,
+          98.65
+        ]
+      },
+      "fps_render": 25.9,
+      "video": {
+        "bytes": 88793041,
+        "duracao": 86.0,
+        "kbps": 8260,
+        "layout": "rosto"
+      }
+    },
+    "7": {
+      "tirar_pausas": {
+        "mediana": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "valores": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "render": {
+        "mediana": 81.28,
+        "min": 77.36,
+        "max": 82.55,
+        "valores": [
+          77.36,
+          82.55,
+          81.28
+        ]
+      },
+      "fps_render": 24.5,
+      "video": {
+        "bytes": 68596952,
+        "duracao": 66.37,
+        "kbps": 8269,
+        "layout": "rosto"
+      }
+    },
+    "8": {
+      "tirar_pausas": {
+        "mediana": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "valores": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "render": {
+        "mediana": 94.45,
+        "min": 94.11,
+        "max": 100.49,
+        "valores": [
+          94.11,
+          100.49,
+          94.45
+        ]
+      },
+      "fps_render": 25.3,
+      "video": {
+        "bytes": 82662393,
+        "duracao": 79.85,
+        "kbps": 8282,
+        "layout": "rosto"
+      }
+    },
+    "9": {
+      "tirar_pausas": {
+        "mediana": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "valores": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "render": {
+        "mediana": 54.14,
+        "min": 51.05,
+        "max": 57.46,
+        "valores": [
+          51.05,
+          57.46,
+          54.14
+        ]
+      },
+      "fps_render": 30.5,
+      "video": {
+        "bytes": 57280286,
+        "duracao": 55.06,
+        "kbps": 8323,
+        "layout": "rosto"
+      }
+    },
+    "10": {
+      "tirar_pausas": {
+        "mediana": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "valores": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "render": {
+        "mediana": 99.03,
+        "min": 93.36,
+        "max": 101.56,
+        "valores": [
+          93.36,
+          101.56,
+          99.03
+        ]
+      },
+      "fps_render": 25.0,
+      "video": {
+        "bytes": 79317801,
+        "duracao": 82.58,
+        "kbps": 7684,
+        "layout": "rosto"
+      }
+    },
+    "11": {
+      "tirar_pausas": {
+        "mediana": 0.0,
+        "min": 0.0,
+        "max": 0.01,
+        "valores": [
+          0.0,
+          0.0,
+          0.01
+        ]
+      },
+      "render": {
+        "mediana": 326.14,
+        "min": 320.14,
+        "max": 334.87,
+        "valores": [
+          320.14,
+          334.87,
+          326.14
+        ]
+      },
+      "fps_render": 41.0,
+      "video": {
+        "bytes": 449977395,
+        "duracao": 445.88,
+        "kbps": 8074,
+        "layout": "original"
+      }
+    },
+    "12": {
+      "tirar_pausas": {
+        "mediana": 0.01,
+        "min": 0.01,
+        "max": 0.01,
+        "valores": [
+          0.01,
+          0.01,
+          0.01
+        ]
+      },
+      "render": {
+        "mediana": 579.95,
+        "min": 569.91,
+        "max": 581.18,
+        "valores": [
+          569.91,
+          581.18,
+          579.95
+        ]
+      },
+      "fps_render": 78.9,
+      "video": {
+        "bytes": 1547859875,
+        "duracao": 1527.4,
+        "kbps": 8107,
+        "layout": "original"
+      }
+    }
+  },
+  "rede_s": {
+    "download_audio": 6.11,
+    "download_video": 35.77,
+    "total": 41.88
+  },
+  "ia_s": null,
+  "memoria": {
+    "ram_pico_mb": {
+      "processo": 5378,
+      "maior_filho": 5378
+    },
+    "ram_pico_transcricao_mb": {
+      "processo": 5378,
+      "maior_filho": 5374
+    },
+    "gpu_pico_mb": 3769,
+    "swap_mac_antes": null,
+    "swap_mac_depois": null
+  }
+}

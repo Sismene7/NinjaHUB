@@ -1,0 +1,20 @@
+# Exemplo de nicho de achadinhos. Copie este arquivo para criar outro nicho.
+nome: casa-cozinha
+palavras: ["organizador cozinha", "porta tempero", "mop giratório", "utensílios silicone"]
+categorias:
+  amazon: [kitchen]                # caminho de amazon.com.br/gp/bestsellers/<caminho>
+  mercadolivre: [MLB1574]          # só com app + login (garimpo login-ml)
+fontes: [amazon]
+filtros:
+  preco_min: 20
+  preco_max: 150
+  vendidos_min: 500                # Amazon não mostra vendidos: vale só para fontes que mostram
+  nota_min: 4.5
+  avaliacoes_min: 100
+  comissao_min: 0.0
+  bloquear: ["réplica", "anvisa", "emagrecedor", "usado"]
+# Comissão de afiliado quando a loja não informa (fração). Chave "fonte" ou "fonte:categoria".
+comissao_padrao:
+  amazon: 0.07                     # confira a tabela de comissões do Associados Amazon
+  mercadolivre: 0.08
+pesos: {vendas: 25, tracao: 25, satisfacao: 15, comissao: 15, video: 10, multiloja: 5, saturacao: -10}

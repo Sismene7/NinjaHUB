@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block titulo %}Cortar · AutoClips{% endblock %}
+{% block cab %}
+<h1>Cortar</h1><span class="sp"></span>
+{% if not estado_rodada.rodando %}
+<form method="post" action="/rodada/buscar"><button class="btn {{ 'pri' if not eps }}" {{ 'disabled' if buscando }}>
+  {{ icone('busca') }}{{ 'Procurando…' if buscando else 'Buscar episódios novos' }}</button></form>
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+{% include "_stepper.html" %}
+{% set r = estado_rodada %}
+{% if r.rodando %}
+<section class="cartao rd-painel" id="rodada-painel" aria-live="polite">
+  <div class="rd-topo"><span class="rd-pct" id="r-pct">0%</span><span class="pill ok" id="r-pill">cortando</span>
+    <span class="mut" id="r-qual"></span></div>
+  <div class="rd-trilho" role="progressbar" aria-label="Progresso da rodada" aria-valuemin="0" aria-valuemax="100" id="r-barra">
+    <div class="rd-enche" id="r-enche"></div></div>
+  <div class="rd-nums"><span>Tempo: <b id="r-dec">0:00</b></span><span>Falta mais ou menos: <b id="r-rest">calculando…</b></span>
+    <span>Neste episódio: <b id="r-ept">0:00</b></span></div>
+</section>
+<section class="cartao rd-painel">
+  <h2 class="rd-h">Episódio atual</h2>
+  <div><b id="e-tit">preparando…</b><div class="mut peq" id="e-etapa">…</div></div>
+  <div class="rd-fases" id="e-fases"></div>
+  <div class="rd-controles">
+    <form method="post" action="/rodada/continuar" id="b-cont" hidden><button class="btn pri">{{ icone('play') }}Continuar</button></form>
+    <form method="post" action="/rodada/pausar" id="b-paus"><button class="btn">{{ icone('pausa') }}Pausar</button></form>
+    <button class="btn" id="b-depois" hx-post="/parar" hx-vals='{"sim": "1"}' hx-target="#status" hx-swap="outerHTML"
+            title="Termina o episódio atual e para. Os cortes já feitos ficam.">Parar depois deste episódio</button>
+    <button class="btn" id="b-nao" hidden hx-post="/parar" hx-vals='{"sim": "0"}' hx-target="#status" hx-swap="outerHTML">Não parar: seguir a fila</button>
+    <form method="post" action="/rodada/parar"><button class="btn fant perigo" data-confirmar="Parar agora? O episódio fica pausado e continua de onde parou quando você cortar de novo.">{{ icone('parar') }}Parar agora</button></form>
+  </div>
+  <p class="mut peq">Pausar e parar valem no próximo ponto seguro: a etapa em andamento termina antes.
+    “Parar agora” guarda onde parou: o episódio fica <b>pausado</b> e continua dali quando você cortar de novo.</p>
+</section>
+<div class="grade-2">
+  <section class="cartao rd-painel"><h2 class="rd-h">Fila</h2><ul class="rd-lista" id="f-lista"></ul></section>
+  <section class="cartao rd-painel"><h2 class="rd-h">Atividade recente</h2><ul class="rd-ativ" id="a-lista"></ul>
+    <a href="/ajustes/log" class="mut peq">ver o log completo</a></section>
+</div>
+{% with url='', nicho=nichos[0] if nichos else '', erro=none, confirmar=none, confirmo=false, rodando=true %}{% include "_link.html" %}{% endwith %}
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const tempo = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m}:${String(x).padStart(2, "0")}`; };
+  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const ICONE = {pronto: ["✓", "ok"], erro: ["!", "bad"], pausado: ["❚❚", "warn"], atual: ["●", "info"], espera: ["○", ""]};
+  function desenha(d) {
+    if (!d.rodando) { location.reload(); return; }
+    const pct = Math.round((d.geral || 0) * 100);
+    $("r-pct").textContent = pct + "%"; $("r-enche").style.width = pct + "%"; $("r-barra").setAttribute("aria-valuenow", pct);
+    const pill = $("r-pill");
+    pill.textContent = d.parando ? "parando…" : (d.pausado ? "pausada" : (d.parar_depois ? "para depois deste" : "cortando"));
+    pill.className = "pill " + (d.pausado || d.parando || d.parar_depois ? "warn" : "ok");
+    $("r-qual").textContent = d.total > 1 ? `episódio ${d.indice} de ${d.total}` : (d.total ? "1 episódio" : "");
+    $("r-dec").textContent = tempo(d.decorrido_s || 0); $("r-ept").textContent = tempo(d.episodio_s || 0);
+    $("r-rest").textContent = d.restante_s == null ? "calculando…" : (d.restante_s < 60 ? "menos de 1 min" : tempo(d.restante_s));
+    $("e-tit").textContent = d.episodio || "preparando…"; $("e-etapa").textContent = d.etapa || "…";
+    $("e-fases").innerHTML = (d.fases || []).map((f, i) => {
+      const bola = f.estado === "feito" ? "✓" : (i + 1);
+      let barra = '<div class="rd-trilho fino"></div>';
+      if (f.estado === "atual") barra = f.frac == null ? '<div class="rd-trilho fino"><div class="rd-enche vai"></div></div>'
+        : `<div class="rd-trilho fino"><div class="rd-enche" style="width:${Math.round(f.frac * 100)}%"></div></div>`;
+      else if (f.estado === "feito") barra = '<div class="rd-trilho fino"><div class="rd-enche feito" style="width:100%"></div></div>';
+      let det = f.detalhe || "";
+      if (f.estado === "atual" && !det) det = f.frac != null ? Math.round(f.frac * 100) + "%" : "em andamento";
+      return `<div class="rd-fase ${f.estado}"><div class="t"><span class="rd-bola">${bola}</span>${esc(f.nome)}</div>${barra}<div class="d">${esc(det)}</div></div>`;
+    }).join("");
+    $("f-lista").innerHTML = (d.fila || []).map(e => {
+      const [ic, cl] = ICONE[e.estado] || ICONE.espera;
+      let rs = {atual: "cortando agora", espera: "na fila", pausado: "pausado", erro: "erro"}[e.estado] || "";
+      if (e.estado === "pronto") rs = !e.cortes && e.erro ? "nenhum corte passou (passe o mouse)"
+        : `${e.cortes} corte${e.cortes === 1 ? "" : "s"} · ${tempo(e.segundos)}`;
+      return `<li><span class="pill ${cl}">${ic}</span><span class="nm" title="${esc(e.titulo)}">${esc(e.titulo)}</span><span class="rs" title="${esc(e.erro || "")}">${esc(rs)}</span></li>`;
+    }).join("");
+    $("a-lista").innerHTML = (d.atividade || []).map(l => `<li class="${l.erro ? "e" : ""}"><span class="h">${esc(l.hora)}</span>${esc(l.texto)}</li>`).join("") || "<li>…</li>";
+    $("b-cont").hidden = !d.pausado; $("b-paus").hidden = !!d.pausado;
+    $("b-depois").hidden = !!d.parar_depois || !!d.parando; $("b-nao").hidden = !d.parar_depois || !!d.parando;
+  }
+  desenha({{ r|tojson }});
+  async function vez() {
+    try { const resp = await fetch("/rodada/estado", {cache: "no-store"}); if (resp.ok) desenha(await resp.json()); } catch (e) {}
+    setTimeout(vez, 2000);
+  }
+  setTimeout(vez, 2000);
+  document.body.addEventListener("htmx:afterRequest", (e) => { if (e.detail.elt && /^b-(depois|nao)$/.test(e.detail.elt.id)) vez(); });
+})();
+</script>
+
+{% else %}
+{% if r.busca_erro %}<div class="note warn">{{ icone('alerta') }}<span>A última busca falhou: {{ r.busca_erro }}</span></div>{% endif %}
+{% if r.refazendo %}<div class="note info">{{ icone('refazer') }}<span>Refazendo cortes pedidos na revisão: {{ r.etapa }}. Dá para cortar quando terminar.</span></div>{% endif %}
+{% if buscando %}<div class="note info">{{ icone('busca') }}<span>Procurando episódios novos nos podcasts acompanhados… a página atualiza sozinha.</span></div>
+<script>setTimeout(() => location.reload(), 4000);</script>{% endif %}
+
+{% with url='', nicho=nichos[0] if nichos else '', erro=none, confirmar=none, confirmo=false, rodando=false %}{% include "_link.html" %}{% endwith %}
+
+{% if monitores %}
+<div class="note info">
+  <span>● <b>{{ monitores|length }} live(s)</b> sendo monitorada(s) ao vivo agora.</span>
+  <span class="sp"></span>
+  <a class="btn peq" href="/cortar/lives">Gerenciar em Ao vivo</a>
+</div>
+{% endif %}
+
+{% if eps %}
+<form method="post" action="/rodada/cortar" class="secao" id="form-cortar">
+  <div class="linhas">
+    <div class="linhas-cab"><span>Episódios esperando corte</span><span class="sp"></span>
+      <span>{{ eps|length }} na fila{% if ultima_busca %} · última busca {{ ultima_busca|ha_quanto }}{% endif %}</span></div>
+    {% if esperando %}<div class="mut peq" style="padding:8px 12px">{{ esperando|length }} episódio{{ 's' if esperando|length > 1 }} novo{{ 's' if esperando|length > 1 }} esperando {{ cfg.limites.carencia_horas }} h depois da publicação (regra dos podcasts): o próximo entra aqui {{ esperando[0].libera_em|em_quanto }}. <a href="/cortar/episodios?ver=aguardando">Ver quais</a></div>{% endif %}
+    {% for e in eps %}
+    <label class="linha {{ 'marcada' if e.marcado }}" for="ep{{ loop.index }}">
+      <input type="checkbox" name="ep" value="{{ e.id }}" id="ep{{ loop.index }}" data-estimativa="{{ e.estimativa }}" {{ 'checked' if e.marcado }}>
+      <div class="tx">
+        <b>{{ e.titulo }}</b>
+        <div class="meta"><span>{{ e.podcast }}</span><span>{{ e.duracao|duracao }}</span><span>publicado {{ e.publicado_em|quando }}</span>
+          {%- if e.nota is not none %}<span title="Nota do episódio (views em relação ao canal)">nota {{ e.nota }}</span>{% endif %}</div>
+      </div>
+      <div class="lado-dir">
+        {% if e.status == 'pausado' %}<span class="pill warn">pausado: continua de onde parou</span>
+        {% elif e.prioridade %}<span class="pill info">pedido por você</span>
+        {% else %}<span class="pill">novo</span>{% endif %}
+        <a href="{{ e.url }}" target="_blank" rel="noopener" class="btn peq fant so-ic" title="Abrir no YouTube" aria-label="Abrir no YouTube">{{ icone('externo') }}</a>
+      </div>
+    </label>
+    {% endfor %}
+  </div>
+  <p class="mut peq">Já vêm marcados os pausados, os pedidos por você e os {{ n }} melhores novos.
+    Nada é cortado sem você confirmar{% if cfg.agenda.get('cortar_sozinho') %} (o agendamento corta sozinho os melhores às {{ cfg.agenda.rodar_pipeline_as|join(', ') }}){% else %}; às {{ cfg.agenda.rodar_pipeline_as|join(', ') }} o agendamento só procura{% endif %}.</p>
+  <div class="barra-acao">
+    <div class="tx"><b id="sel-n">…</b><span id="sel-t"></span></div>
+    <button class="btn pri grande" id="bt-cortar">{{ icone('cortar') }}Cortar os episódios marcados</button>
+  </div>
+</form>
+{% else %}
+<div class="vazio">
+  <div class="bolha">{{ icone('busca', 'g') }}</div>
+  <h2>{{ 'Procurando…' if buscando else 'Nenhum episódio esperando' }}</h2>
+  <p>Clique em “Buscar episódios novos” para procurar nos podcasts que você acompanha, ou cole acima o link de um episódio.
+    {%- if ultima_busca %} Última busca {{ ultima_busca|ha_quanto }}.{% endif %}
+    {%- if esperando %} {{ esperando|length }} episódio{{ 's' if esperando|length > 1 }} novo{{ 's' if esperando|length > 1 }} esperando {{ cfg.limites.carencia_horas }} h depois da publicação: o próximo entra {{ esperando[0].libera_em|em_quanto }} (<a href="/cortar/episodios?ver=aguardando">ver quais</a>).{% endif %}</p>
+</div>
+{% endif %}
+
+{% if ultima %}
+<details class="form-novo">
+  <summary>{{ icone('relogio') }}Última rodada · terminou {{ ultima.fim }} · levou {{ ultima.segundos|duracao }}</summary>
+  <div class="corpo">
+    <ul class="rd-lista">{% for e in ultima.fila %}<li>
+      <span class="pill {{ {'pronto': 'ok', 'erro': 'bad', 'pausado': 'warn'}.get(e.estado, '') }}">{{ {'pronto': '✓', 'erro': '!', 'pausado': '❚❚'}.get(e.estado, '○') }}</span>
+      <span class="nm" title="{{ e.titulo }}">{{ e.titulo }}</span>
+      <span class="rs" title="{{ e.erro or '' }}">{% if e.estado == 'pronto' and not e.cortes and e.erro %}<span class="pill warn">nenhum corte</span> {{ e.erro }}{% elif e.estado == 'pronto' %}{{ e.cortes }} corte{{ '' if e.cortes == 1 else 's' }} · {{ e.segundos|duracao }}{% elif e.estado == 'erro' %}erro: {{ (e.erro or '')[:70] }}{% elif e.estado == 'pausado' %}pausado{% else %}não começou{% endif %}</span></li>{% endfor %}</ul>
+    {% if ultima.fila|selectattr('estado', 'equalto', 'pronto')|list %}<div class="row" style="margin-top:12px"><a class="btn pri" href="/">{{ icone('revisar') }}Revisar os cortes</a></div>{% endif %}
+  </div>
+</details>
+{% endif %}
+{% endif %}
+{% endblock %}

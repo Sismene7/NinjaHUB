@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% macro barras(itens, unidade="views", nome_n="corte") -%}
+{# Lista de barras horizontais: rótulo | barra (mediana) | valor escrito. Uma série só, então sem legenda. #}
+{% set maximo = (itens|map(attribute='mediana')|max) if itens else 0 %}
+<div class="barras">
+  {% for it in itens %}
+  <div class="bl" title="{{ it.nome }}: mediana de {{ it.mediana|numero }} {{ unidade }} em {{ it.n }} {{ nome_n }}{{ 's' if it.n != 1 }}">
+    <span class="bl-rotulo">{{ it.nome }}</span>
+    <span class="bl-trilho"><span class="bl-barra" style="width: {{ ((100 * it.mediana / maximo) if maximo else 0)|round(1) }}%"></span></span>
+    <span class="bl-valor">{{ it.mediana|compacto }} <span class="mut">· {{ it.n }}</span></span>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% block titulo %}Resultados · AutoClips{% endblock %}
+{% block cab %}<h1>Resultados</h1><span class="sp"></span>
+  <form method="post" action="/desempenho/coletar" hx-post="/desempenho/coletar"><button class="btn peq" {{ 'disabled' if coletando }}>{{ icone('refazer') }}{{ 'Buscando números…' if coletando else 'Atualizar números' }}</button></form>
+{% endblock %}
+{% block conteudo %}
+<p class="intro">Views dos cortes publicados nos últimos 90 dias, atualizadas a cada 6 horas
+{%- if d.coletado_em %} (última vez {{ d.coletado_em|ha_quanto }}){% endif %}.</p>
+
+{% if not d.cortes %}
+<div class="vazio">
+  <div class="bolha">{{ icone('resultados', 'g') }}</div>
+  <h2>Ainda sem números</h2>
+  <p>{% if not contas_ok %}Os números vêm direto do YouTube e do TikTok, então precisam das contas conectadas
+    (Ajustes → Sistema).{% else %}Os números aparecem depois da primeira coleta com cortes publicados.{% endif %}
+    Cortes postados à mão contam se você colar o link em “Já postei”.</p>
+  <div class="row">{% if not contas_ok %}<a class="btn" href="/ajustes/sistema">Ver as contas</a>{% endif %}<a class="btn pri" href="/postar/publicados">Ver os publicados</a></div>
+</div>
+{% endif %}
+
+{% for nome, n in d.nichos.items() %}
+<section class="secao">
+  <h2>{{ nome }}</h2>
+  {% set com_dado = n.metas|selectattr('atual')|list %}
+  {% if not n.cortes and not com_dado %}<p class="mut peq" style="margin:0">Nenhum corte publicado com números ainda.</p>{% endif %}
+  {% if n.cortes %}
+  <div class="tiles">
+    <div class="tile"><div class="tile-r">Views dos cortes publicados em 7 dias</div><div class="tile-v">{{ n.views_7d|compacto }}</div></div>
+    <div class="tile"><div class="tile-r">Views dos cortes publicados em 28 dias</div><div class="tile-v">{{ n.views_28d|compacto }}</div></div>
+    <div class="tile"><div class="tile-r">Cortes com números</div><div class="tile-v">{{ n.cortes }}</div></div>
+    <div class="tile"><div class="tile-r">Views de um corte típico (mediana)</div><div class="tile-v">{{ n.mediana|compacto }}</div></div>
+  </div>
+  {% endif %}
+  {% if com_dado %}
+  <div class="cartao metas">
+    <h3>Rumo à monetização <span class="dica">estimativas; confira as regras atuais de cada plataforma</span></h3>
+    {% for m in n.metas %}
+    <div class="meta">
+      <div class="row"><span>{{ m.nome }}</span><span class="sp"></span>
+        <span class="peq">{% if m.atual is none %}<span class="mut">sem dado ainda</span>{% else %}<b>{{ m.atual|numero }}</b> de {{ m.meta|numero }} ({{ m.pct }}%){% endif %}</span></div>
+      <div class="medidor" role="meter" aria-valuemin="0" aria-valuemax="{{ m.meta }}" aria-valuenow="{{ m.atual or 0 }}" aria-label="{{ m.nome }}">
+        <span style="width: {{ m.pct or 0 }}%"></span></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if d.cortes %}
+<div class="grade-2">
+  <section class="cartao secao">
+    <h3>Views por podcast <span class="dica">mediana por corte · nº de cortes</span></h3>
+    {{ barras(d.por_podcast) }}
+  </section>
+  <section class="cartao secao">
+    <h3>A nota da IA acerta? <span class="dica">mediana de views por nota</span></h3>
+    {{ barras(d.por_nota) }}
+    <p class="peq" style="margin:0">
+      {% set r = d.correlacao_nota %}{% set rr = r|string|replace('.', ',') %}
+      {% if r is none %}<span class="mut">Precisa de mais cortes publicados (com pelo menos 2 dias) para comparar.</span>
+      {% elif r >= 0.4 %}Sim: cortes com nota maior costumam ter mais views (correlação {{ rr }} em {{ d.n_nota }} cortes).
+      {% elif r >= 0.15 %}Um pouco: a nota ajuda, mas erra bastante (correlação {{ rr }} em {{ d.n_nota }} cortes).
+      {% else %}Ainda não: a nota da IA não está prevendo as views (correlação {{ rr }} em {{ d.n_nota }} cortes).{% endif %}
+    </p>
+  </section>
+  {% for formato, itens in d.por_hora.items() if itens %}
+  <section class="cartao secao">
+    <h3>Views por horário ({{ formato }}s) <span class="dica">mediana · nº de cortes</span></h3>
+    {{ barras(itens) }}
+  </section>
+  {% endfor %}
+</div>
+
+{% for sg in sugestoes %}
+<div class="note info">{{ icone('relogio') }}<div>
+  <b>Sugestão de horários ({{ sg.formato }}s):</b> os cortes postados às {{ sg.melhor }} rendem mais
+  {%- if sg.vezes %} ({{ sg.vezes|string|replace('.', ',') }}× o pior horário atual){% endif %}.
+  Hoje: {{ sg.atuais|join(', ') }} → sugerido: {{ sg.sugeridos|join(', ') }}.
+  <form method="post" action="/desempenho/horarios" hx-post="/desempenho/horarios" class="row" style="margin-top:8px">
+    <input type="hidden" name="formato" value="{{ sg.formato }}"><input type="hidden" name="horarios" value="{{ sg.sugeridos|join(',') }}">
+    <button class="btn peq escuro">Usar estes horários</button>
+  </form>
+</div></div>
+{% endfor %}
+
+<section class="secao">
+  <h2>Melhores cortes</h2>
+  <div class="tw"><table>
+    <tr><th>Corte</th><th>Views</th><th class="opc">Curtidas</th><th>Assistido</th><th class="opc">Publicado</th></tr>
+    {% for c in d.top %}
+    <tr>
+      <td class="td-tit">{% if c.thumb %}<img class="thumb-p {{ 'horiz' if c.formato != 'curto' }}" src="/thumb/{{ c.id }}" alt="" style="float:left;margin-right:10px">{% endif %}<b>{{ c.titulo_youtube }}</b><br>
+        <span class="mut peq">{{ c.podcast }} · {{ c.formato }} · nota {{ c.nota|int }}</span></td>
+      <td class="num"><b>{{ c.views|numero }}</b><div class="mut peq">{% for p, m in c.plataformas.items() %}<span class="plat">{{ {'youtube': 'YT', 'tiktok': 'TT'}.get(p, p) }} {{ (m.views or 0)|compacto }}</span>{% endfor %}</div></td>
+      <td class="num opc">{{ c.curtidas|numero }}</td>
+      <td class="num">{{ ((c.retencao|round|int) ~ '%') if c.retencao is not none else '–' }}</td>
+      <td class="peq opc">{{ c.quando|quando }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% if d.piores %}
+  <details class="peq"><summary class="mut">Os que menos renderam</summary>
+    <ul>{% for c in d.piores %}<li>{{ c.titulo_youtube }} <span class="mut">({{ c.podcast }}, {{ c.views|numero }} views)</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="secao">
+  <h2>O que a IA está aprendendo</h2>
+  <p class="mut peq">Antes de cada análise, a IA recebe este resumo das suas decisões (por canal e formato). Ao rejeitar
+  um corte, escolha o motivo: é isso que ensina mais.</p>
+  {% if motivos %}
+  <div class="cartao secao"><h3>Motivos das rejeições</h3>
+    <div class="barras">
+      {% set maior = motivos.values()|max %}
+      {% for chave, n in motivos.items()|sort(attribute='1', reverse=true) %}
+      <div class="bl" title="{{ nomes_motivos[chave] }}: {{ n }}">
+        <span class="bl-rotulo">{{ nomes_motivos[chave] }}</span>
+        <span class="bl-trilho"><span class="bl-barra" style="width: {{ (100 * n / maior)|round(1) }}%"></span></span>
+        <span class="bl-valor">{{ n }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="grade-2">
+    {% for a in aprendeu %}
+    <div class="cartao secao">
+      <h3>{{ a.nicho }} · {{ a.formato }}s</h3>
+      {% if a.texto %}<pre class="pv-txt">{{ a.texto }}</pre>
+      {% else %}<p class="mut peq" style="margin:0">Ainda poucas decisões (a partir de 6 cortes aprovados ou rejeitados a IA passa a receber o resumo).</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,32 @@
+{# Situação da rodada (desta tela, do terminal ou do agendamento). Atualiza sozinha a cada 5 s.
+   No computador fica na barra lateral; no celular vira um botão compacto no topo. Leva para a aba Cortar. #}
+{% set p = s.p %}
+<div id="status" class="status {{ 'rodando' if s.rodando }}" hx-get="/parcial/status" hx-trigger="every 5s"
+     hx-swap="outerHTML" data-ultimo="{{ contagem.ultimo }}" data-revisar="{{ contagem.revisar }}">
+  <a class="st-card" href="/cortar" title="{{ ((p.ep.titulo if p.ep else p.episodio) or 'Ver a aba Cortar') if s.rodando else 'Buscar e cortar episódios' }}">
+  {% if s.rodando %}
+    {% if p.tipo == 'refazer' %}
+      <span class="st-linha"><span class="pulso"></span><span class="t">Refazendo cortes</span></span>
+      <span class="st-sub">{{ p.etapa }}</span>
+    {% else %}
+      <span class="st-linha"><span class="pulso {{ 'pausa' if s.pausado or s.parando }}"></span>
+        <span class="t">{{ 'Compilado' if p.tipo == 'compilado' else ('Pausada' if s.pausado else ('Parando' if s.parando else 'Cortando')) }}</span>
+        {%- if s.pct is not none %}<span class="st-pct">{{ s.pct }}%</span>{% endif %}</span>
+      <span class="st-sub">
+        {%- if p.ep_total and p.ep_total > 1 %}Episódio <b>{{ p.ep_n }} de {{ p.ep_total }}</b> · {% endif %}{{ p.etapa or 'em andamento' }}
+        {%- if s.parar %}<br>para depois deste episódio{% elif p.previsao_fim %}<br>deve terminar {{ p.previsao_fim|quando }}{% endif %}</span>
+      {% if s.pct is not none %}<span class="st-barra"><span style="width:{{ s.pct }}%"></span></span>{% endif %}
+    {% endif %}
+  {% else %}
+    <span class="st-linha"><span class="ponto"></span><span class="t">Parado</span></span>
+    <span class="st-sub">{% if s.fila %}<b>{{ s.fila }}</b> episódio{{ 's' if s.fila != 1 }} para cortar{% else %}Nenhum episódio novo{% endif %}
+      {%- if s.proxima %}<br>próxima {{ 'rodada' if s.cortar_sozinho else 'busca' }} {{ s.proxima|quando }}{% endif %}</span>
+  {% endif %}
+  </a>
+</div>
+{% if oob %}
+{% for chave in ['revisar', 'postar_menu', 'pausados'] %}
+<span class="badge {{ 'bad' if (chave == 'postar_menu' and contagem.falhou) or chave == 'pausados' }}" id="badge-{{ chave }}"
+      hx-swap-oob="true" {% if not contagem[chave] %}hidden{% endif %}>{{ contagem[chave] }}</span>
+{% endfor %}
+{% endif %}

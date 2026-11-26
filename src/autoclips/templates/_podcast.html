@@ -1,0 +1,35 @@
+{# Um podcast (cartão). As ações trocam só este cartão. #}
+<article class="pod {{ p.status }}" id="podcast-{{ p.id }}">
+  <div class="pod-nome">
+    <div class="row"><b>{{ p.nome }}</b>
+      <span class="pill {{ 'ok' if p.status == 'acompanhando' else ('bad' if p.status == 'pausado') }}">{{ p.status }}</span>
+      {% if p.no_config %}<span class="pill info" title="Está no config.yaml. O que você muda aqui vale até alguém mudar a permissão dele no config.yaml.">config.yaml</span>{% endif %}</div>
+    <span class="mut peq">{{ p.nicho }} · nota {{ p.nota if p.nota is not none else '–' }} · {{ p.media_views|compacto }} views por episódio · {{ p.seguidores|compacto }} inscritos</span>
+    <a href="{{ p.canal_url }}" target="_blank" rel="noopener" class="peq">abrir o canal {{ icone('externo', 'p') }}</a>
+    {% if p.status == 'pausado' and p.pausa_motivo %}<div class="note bad peq">{{ icone('alerta') }}<span>{{ p.pausa_motivo }}</span></div>{% endif %}
+  </div>
+  <div class="pod-col">
+    <span class="rotulo">Regra de cortes</span>
+    <div class="row"><span class="pill {{ 'ok' if p.permitido else ('bad' if p.efetiva == 'proibido') }}" title="Permissão que vale">{{ p.efetiva }}</span>
+      {% if p.permissao_detectada and p.permissao_detectada != 'desconhecido' %}<span class="mut peq">detectado: {{ p.permissao_detectada }}</span>{% endif %}</div>
+    {% if p.evidencia %}<div class="citacao">“{{ p.evidencia }}”</div>{% endif %}
+    {% if p.no_config and p.no_config != p.permissao_config %}<div class="peq" style="color:var(--warn)">mudado na tela (o config.yaml diz “{{ p.no_config }}”)</div>{% endif %}
+  </div>
+  <div class="pod-col">
+    <span class="rotulo">O que você confirmou</span>
+    <form method="post" action="/podcast/{{ p.id }}" hx-post="/podcast/{{ p.id }}" hx-target="#podcast-{{ p.id }}" hx-swap="outerHTML" class="pod-perm">
+      <select name="permissao" aria-label="Permissão de {{ p.nome }}">
+        {% for o in permissoes %}<option {{ 'selected' if (p.permissao_config or 'desconhecido') == o }}>{{ o }}</option>{% endfor %}
+      </select>
+      <input type="text" name="prova" value="{{ p.prova or '' }}" placeholder="prova: link do print, e-mail…" aria-label="Prova da liberação">
+      <button class="btn peq">Salvar</button>
+    </form>
+    {% if p.sem_prova %}<div class="peq" style="color:var(--warn)">{{ icone('alerta', 'p') }} sem prova da liberação guardada</div>
+    {% elif p.prova %}<div class="mut peq">prova guardada{% if p.prova_em %} em {{ p.prova_em }}{% endif %}</div>{% endif %}
+    <form method="post" action="/podcast/{{ p.id }}" hx-post="/podcast/{{ p.id }}" hx-target="#podcast-{{ p.id }}" hx-swap="outerHTML" class="row">
+      {% if p.status != 'acompanhando' %}<button class="btn peq {{ 'pri' if p.status == 'sugerido' and p.permitido }}" name="status" value="acompanhando" {% if p.status == 'pausado' %}data-confirmar="Voltar a cortar este podcast? Confira antes se a regra de cortes permite."{% endif %}>{{ 'Voltar a acompanhar' if p.status == 'pausado' else 'Acompanhar' }}</button>{% endif %}
+      {% if p.status != 'ignorado' %}<button class="btn peq fant" name="status" value="ignorado">Ignorar</button>{% endif %}
+    </form>
+    {% if p.status == 'acompanhando' and not p.permitido %}<div class="peq" style="color:var(--bad)">não entra nas rodadas até a permissão ser confirmada</div>{% endif %}
+  </div>
+</article>

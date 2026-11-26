@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}Episódios · AutoClips{% endblock %}
+{% block cab %}<h1>Cortar</h1>{% endblock %}
+{% block conteudo %}
+<div class="cab">
+  <nav class="seg p" aria-label="Situação">
+    {% for chave, nome in [('fila', 'Na fila'), ('aguardando', 'Esperando ' ~ limite.carencia_horas ~ ' h'), ('processando', 'Cortando'),
+                           ('prontos', 'Prontos'), ('erro', 'Com erro'), ('ignorados', 'Ignorados'),
+                           ('fontes', 'Fontes de compilado'), ('todos', 'Todos')] if chave != 'fontes' or n.fontes %}
+    <a href="/cortar/episodios?ver={{ chave }}{% if podcast %}&podcast={{ podcast }}{% endif %}" class="{{ 'on' if ver == chave }} {{ 'alerta' if chave == 'erro' and n.erro }}">{{ nome }} <span class="n">{{ n[chave] }}</span></a>
+    {% endfor %}
+  </nav>
+  <span class="sp"></span>
+  <form method="get" action="/cortar/episodios" class="row">
+    <input type="hidden" name="ver" value="{{ ver }}">
+    <select name="podcast" onchange="this.form.submit()" aria-label="Filtrar por podcast">
+      <option value="">Todos os podcasts</option>
+      {% for p in podcasts %}<option value="{{ p.id }}" {{ 'selected' if p.id|string == podcast }}>{{ p.nome }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+{% if ver == 'fila' %}<p class="intro">Para cortar, marque os episódios em <a href="/cortar">Episódios novos</a>. Cada episódio de 1 h leva por volta de
+{{ (razao * 60)|round|int }} min neste computador.</p>{% endif %}
+{% if ver == 'aguardando' %}<p class="intro">Episódios novos esperam {{ limite.carencia_horas }} h depois da publicação antes de serem cortados (regra dos podcasts).</p>{% endif %}
+
+<div class="tw"><table>
+  <tr><th>Episódio</th><th class="opc">Nota</th><th class="opc">Views</th><th>Cortes</th><th>Situação</th><th></th></tr>
+  {% for e in eps %}
+  <tr>
+    <td class="td-tit"><a href="{{ e.url }}" target="_blank" rel="noopener"><b>{{ e.titulo }}</b></a><br>
+      <span class="mut peq">{{ e.podcast }} · {{ e.publicado_em|quando }}{% if e.duracao %} · {{ e.duracao|duracao }}{% endif %}</span>
+      {% if e.resumo %}<details class="peq"><summary class="mut">resumo</summary>{{ e.resumo }}</details>{% endif %}</td>
+    <td class="num opc">{{ e.nota if e.nota is not none else '–' }}</td>
+    <td class="num peq opc">{{ e.views|numero }}</td>
+    <td class="peq">
+      {% if e.cortes %}
+      {% for st, nome in [('revisar', 'para revisar'), ('refazer', 'refazendo'), ('aprovado', 'agendados'), ('publicado', 'publicados'), ('falhou', 'com falha'), ('rejeitado', 'rejeitados'), ('erro', 'com erro')] %}
+        {% if e.cortes.get(st) %}<div>{{ e.cortes[st] }} {{ nome }}</div>{% endif %}
+      {% endfor %}
+      {% else %}<span class="mut">–</span>{% endif %}
+    </td>
+    <td class="peq" style="min-width:150px">
+      {% set cor = {'pronto': 'ok', 'erro': 'bad', 'processando': 'info', 'aguardando': 'warn', 'pausado': 'warn', 'novo': ''}.get(e.status, '') %}
+      <span class="pill {{ cor }}">{{ {'novo': 'na fila', 'aguardando': 'esperando', 'processando': 'cortando agora', 'pronto': 'pronto', 'erro': 'erro', 'ignorado': 'ignorado', 'pausado': 'pausado', 'fonte': 'fonte de compilado'}.get(e.status, e.status) }}</span>
+      {% if e.prioridade and e.status in ['novo', 'aguardando'] %}<span class="pill info">pedido por você</span>{% endif %}
+      {% if e.status == 'novo' %}
+        <div class="mut">{% if e.posicao %}{{ e.posicao }}º da próxima rodada{% else %}fica para as próximas rodadas{% endif %}</div>
+        {% if not e.permitido %}<div style="color:var(--bad)">podcast sem permissão confirmada: não será cortado</div>{% endif %}
+      {% elif e.status == 'pausado' %}<div class="mut">parou no meio: continua de onde estava</div>
+      {% elif e.status == 'aguardando' %}<div class="mut">libera {{ e.libera_em|em_quanto }} ({{ e.libera_em|quando }})</div>
+      {% elif e.status == 'processando' and e.iniciado_em %}<div class="mut">começou {{ e.iniciado_em|ha_quanto }}</div>
+      {% elif e.status == 'pronto' and e.processado_s %}<div class="mut">levou {{ e.processado_s|duracao }}</div>
+      {% endif %}
+      {% if e.erro %}<div class="mut">{{ e.erro }}</div>{% endif %}
+    </td>
+    <td class="acoes-td">
+      <form method="post" action="/episodio/{{ e.id }}" hx-post="/episodio/{{ e.id }}" class="row">
+      {% if e.status == 'erro' %}<button class="btn peq pri" name="acao" value="fila" title="Retoma de onde parou, sem repetir cortes">Tentar de novo</button>
+      {% elif e.status == 'ignorado' %}<button class="btn peq" name="acao" value="fila">Pôr na fila</button>
+      {% elif e.status == 'novo' %}
+        {% if not e.prioridade %}<button class="btn peq" name="acao" value="frente">Passar na frente</button>{% endif %}
+        <button class="btn peq fant" name="acao" value="tirar">Tirar da fila</button>
+      {% elif e.status == 'aguardando' %}<button class="btn peq fant" name="acao" value="tirar">Tirar da fila</button>
+      {% elif e.status == 'pausado' %}<a class="btn peq pri" href="/cortar">Retomar</a>
+        <button class="btn peq fant" name="acao" value="tirar" data-confirmar="Tirar da fila? Os cortes que já ficaram prontos continuam na revisão.">Tirar da fila</button>
+      {% elif e.status == 'pronto' %}<button class="btn peq fant" name="acao" value="de_novo" data-confirmar="Pedir novos cortes à IA para este episódio? Pode repetir trechos que já viraram cortes.">Cortar de novo</button>
+      {% endif %}
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="mut">Nenhum episódio aqui.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

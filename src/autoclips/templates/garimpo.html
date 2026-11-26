@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}Produtos · AutoClips{% endblock %}
+{% block cab %}<h1>Produtos</h1><span class="sp"></span><span class="mut">módulo Garimpo</span>{% endblock %}
+{% block conteudo %}
+{% if erro %}<div class="note bad" role="status">{{ icone('alerta') }}<span>{{ erro }}</span></div>
+{% else %}{{ miolo }}{% endif %}
+{% endblock %}

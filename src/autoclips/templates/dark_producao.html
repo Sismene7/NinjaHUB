@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Produção · Dark · AutoClips{% endblock %}
+{% block cab %}<h1>Dark</h1>{% endblock %}
+{% block conteudo %}
+<section class="secao">
+  <h2>Agora</h2>
+  {% include "_dark_andamento.html" %}
+  <p class="mut peq">A voz usa a placa de vídeo: se uma rodada de cortes estiver transcrevendo, a produção espera ela terminar.
+    Só as cenas que mudaram desde a última produção são refeitas.</p>
+</section>
+<section class="secao" {% if itens %}data-fila-dark{% endif %}>
+  <h2>Na fila</h2>
+  {% if itens %}{% set todos = itens %}{% include "_dark_tabela.html" %}
+  {% else %}<div class="vazio"><div class="bolha">{{ icone('relogio', 'g') }}</div><h2>Fila vazia</h2>
+    <p>Quando você aprovar um roteiro, ele aparece aqui até o vídeo ficar pronto.</p></div>{% endif %}
+</section>
+{% endblock %}

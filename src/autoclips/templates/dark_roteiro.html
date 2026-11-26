@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Roteiro #{{ v.id }} · Dark · AutoClips{% endblock %}
+{% block cab %}<h1>Roteiro #{{ v.id }}</h1>{% endblock %}
+{% block conteudo %}
+{% set st = dark_status.get(v.status, (v.status, '')) %}
+<div class="row"><a class="btn peq fant" href="/dark/roteiros">← Roteiros</a><span class="pill {{ st[1] }}">{{ st[0] }}</span>
+  {% if not v.fontes %}<span class="pill warn" title="A IA escreveu de memória: confira os fatos com cuidado">sem fontes</span>{% endif %}
+  <span class="mut peq">{{ v.tema }}</span></div>
+{% if v.erro %}<div class="note warn">{{ icone('alerta') }}<span>{{ v.erro }}</span></div>{% endif %}
+{% if not editavel %}<div class="note info">{{ icone('ajuda') }}<span>Este vídeo está “{{ st[0] }}”: o roteiro fica só para leitura.</span></div>{% endif %}
+
+<form class="cartao secao dk-geral" hx-post="/dark/{{ v.id }}/geral" hx-trigger="change delay:300ms">
+  <h2>Embalagem</h2>
+  <div class="campo"><label>Pergunta que o vídeo responde (contrato)</label>
+    <input type="text" name="contrato" value="{{ r.contrato }}" {{ 'disabled' if not editavel }}></div>
+  <div class="grade-2">
+    <div class="secao">
+      <div class="campo"><label>Título do vídeo</label><input type="text" name="titulo_video" value="{{ r.titulo_video }}" maxlength="100" {{ 'disabled' if not editavel }}></div>
+      <div class="campo"><label>Títulos alternativos (para testar)</label>
+        {% for t in (r.titulos_alt or []) + ['', '', ''] %}{% if loop.index <= 3 %}
+        <input type="text" name="titulos_alt" value="{{ t }}" {{ 'disabled' if not editavel }}>{% endif %}{% endfor %}</div>
+    </div>
+    <div class="secao">
+      <div class="campo"><label>Texto da miniatura <span class="mut peq">até 4 palavras</span></label>
+        <input type="text" name="miniatura_texto" value="{{ r.miniatura_texto }}" {{ 'disabled' if not editavel }}></div>
+      <div class="campo"><label>Palavra em destaque na miniatura</label>
+        <input type="text" name="miniatura_destaque" value="{{ r.miniatura_destaque }}" {{ 'disabled' if not editavel }}></div>
+      <div class="campo"><label>Descrição</label><textarea name="descricao" rows="3" {{ 'disabled' if not editavel }}>{{ r.descricao }}</textarea></div>
+    </div>
+  </div>
+</form>
+
+{% for cap in r.capitulos %}{% set ci = loop.index0 %}
+<section class="secao dk-cap">
+  <div class="row dk-cap-cab"><span class="pill marca">Capítulo {{ ci + 1 }}</span>
+    <input class="dk-cap-titulo" type="text" name="cap{{ ci }}" value="{{ cap.titulo }}" {{ 'disabled' if not editavel }}
+      hx-post="/dark/{{ v.id }}/geral" hx-trigger="change" hx-include="this"></div>
+  {% for c in cap.cenas %}{% set j = loop.index0 %}{% include "_dark_cena.html" %}{% endfor %}
+</section>
+{% endfor %}
+
+<div class="dk-rodape">
+  {% if editavel %}
+  <form hx-post="/dark/{{ v.id }}/produzir" class="row">
+    <span class="mut peq" id="dk-pendentes" data-pendentes="{{ pendentes }}">
+      {% if pendentes %}{{ icone('alerta') }} {{ pendentes }} fato(s) para conferir{% else %}{{ icone('check') }} fatos conferidos{% endif %}</span>
+    <span class="sp"></span>
+    {% if pendentes %}<label class="peq row"><input type="checkbox" name="mesmo_assim" value="1"> produzir mesmo assim</label>{% endif %}
+    <button class="btn pri grande">{{ icone('play') }}{{ 'Refazer o vídeo' if v.status == 'revisar' else 'Produzir vídeo' }}</button>
+  </form>
+  {% else %}<a class="btn" href="/dark">Voltar</a>{% endif %}
+</div>
+<script>
+document.body.addEventListener("dark-pendentes", (e) => {
+  const n = e.detail.value ?? e.detail;
+  const el = document.getElementById("dk-pendentes");
+  if (el) el.textContent = n ? `⚠ ${n} fato(s) para conferir` : "✓ fatos conferidos";
+});
+</script>
+{% endblock %}

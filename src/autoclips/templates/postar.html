@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "_postar_macros.html" as pm with context %}
+{% block titulo %}Postar · AutoClips{% endblock %}
+{% block cab %}<h1>Postar</h1><span class="sp"></span>
+<form method="post" action="/abrir-exportados" hx-post="/abrir-exportados"><button class="btn peq">{{ icone('pasta') }}Abrir a pasta dos vídeos</button></form>
+{% endblock %}
+{% block conteudo %}
+{% include "_stepper.html" %}
+{% if falhas %}
+<section class="secao">
+  <h2>{{ icone('alerta') }}Falhou ao enviar <span class="pill bad">{{ falhas|length }}</span></h2>
+  <p class="mut peq">Corrija o motivo (por exemplo, conecte a conta em Ajustes → Sistema) e tente de novo. Um envio interrompido pode já ter
+    subido: confira no YouTube ou no TikTok antes.</p>
+  <div class="linhas">
+    {% for c in falhas %}
+    <div class="linha">
+      {{ pm.thumb(c) }}
+      <div class="tx"><b>{{ pm.numero(c) }} {{ c.titulo_youtube }}</b>
+        <div class="meta"><span>{{ c.podcast }}</span><span>era para {{ c.agendado_para|quando }}</span></div>
+        {{ pm.plataformas(c) }}{% if c.erro %}<div class="peq mut">{{ c.erro }}</div>{% endif %}</div>
+      <div class="lado-dir">
+        <form method="post" action="/agenda/{{ c.id }}/tentar" hx-post="/agenda/{{ c.id }}/tentar"><button class="btn peq pri">{{ icone('refazer') }}Tentar de novo</button></form>
+        <form method="post" action="/agenda/{{ c.id }}/manual" hx-post="/agenda/{{ c.id }}/manual"><button class="btn peq" data-confirmar="Postar este corte à mão? Confira antes se ele já não subiu no YouTube ou no TikTok.">{{ icone('postar') }}Postar à mão</button></form>
+        <form method="post" action="/agenda/{{ c.id }}/voltar" hx-post="/agenda/{{ c.id }}/voltar"><button class="btn peq">Voltar para revisão</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if publicando %}
+<section class="secao">
+  <h2>{{ icone('postar') }}Enviando agora</h2>
+  <div class="linhas">
+    {% for c in publicando %}<div class="linha">{{ pm.thumb(c) }}<div class="tx"><b>{{ pm.numero(c) }} {{ c.titulo_youtube }}</b>{{ pm.plataformas(c) }}</div>
+      <span class="mut peq">desde {{ c.publicando_desde|quando }}</span></div>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if itens %}
+<section class="secao">
+  <h2>Para você postar <span class="contador">{{ itens|length }}</span></h2>
+  <p class="mut peq">O horário destes chegou e a plataforma está no modo manual. Quatro passos e pronto.</p>
+  {% for it in itens %}
+  {% set c = it.c %}
+  {% set nome = pm.nome_plat(it.plat, c) %}
+  <article class="cartao postar-item {{ 'horiz' if c.formato != 'curto' }}">
+    <div>
+      {% if c.video_url %}<video controls preload="none" playsinline data-hover-video {% if c.thumb_url %}poster="{{ c.thumb_url }}"{% endif %} src="{{ c.video_url }}"></video>
+      {% else %}<div class="sem-video" data-hsl-hash="{{ c.titulo_youtube or c.gancho or c.id }}">vídeo não encontrado</div>{% endif %}
+    </div>
+    <div class="conteudo">
+      <div class="c-tipo"><span class="pill {{ 'bad' if it.plat == 'tiktok' else 'info' }}">{{ nome }}</span>
+        <span>conta {{ c.contas[it.plat].conta }} · era para {{ c.agendado_para|quando }} · {{ c.podcast }}</span></div>
+      <h3>{{ pm.numero(c) }} {{ c.titulo_youtube }}</h3>
+      <ol class="passos">
+        <li><div><b>Baixe o vídeo</b> <span class="mut peq">na pasta, é o arquivo <code>corte_{{ c.id }}.mp4</code></span>
+          {% if not c.tem_arquivo %}
+          <div class="note warn">{{ icone('alerta') }}<span>O vídeo deste corte foi apagado do computador. Se você já postou, é só marcar
+            “Já postei” abaixo. Se não, refaça o vídeo: ele volta para Revisar e, depois de aprovado, para cá.</span></div>
+          <div class="row"><form method="post" action="/postar/{{ c.id }}/refazer" hx-post="/postar/{{ c.id }}/refazer">
+            <button class="btn pri" data-confirmar="Refazer o vídeo deste corte? Ele sai de Para postar e volta para Revisar quando ficar pronto.">{{ icone('refazer') }}Refazer o vídeo</button></form></div>
+          {% else %}
+          <div class="row">
+            <a class="btn" href="/video/{{ c.id }}?baixar={{ it.plat }}" download>{{ icone('baixar') }}Baixar vídeo</a>
+            {% if it.plat == 'youtube' and c.formato != 'curto' and c.mini_escolhida %}<a class="btn" href="/miniatura/{{ c.id }}/0?baixar=1">{{ icone('imagem') }}Baixar miniatura</a>{% endif %}
+            <form method="post" action="/postar/{{ c.id }}/{{ it.plat }}/mostrar" hx-post="/postar/{{ c.id }}/{{ it.plat }}/mostrar"><button class="btn" title="Abre no computador a pasta onde está o vídeo pronto para postar">{{ icone('pasta') }}Abrir a pasta do vídeo</button></form>
+          </div>{% endif %}</div></li>
+        <li><div><div class="pv-cab"><b>Copie o texto</b><button type="button" class="btn peq" data-copiar="#tx-{{ c.id }}-{{ it.plat }}">{{ icone('copiar') }}Copiar texto</button></div>
+          <pre class="pv-txt" id="tx-{{ c.id }}-{{ it.plat }}">{{ it.texto }}</pre></div></li>
+        <li><div><b>Poste no {{ nome }}</b>
+          <span class="peq"><a href="{{ 'https://www.tiktok.com/upload' if it.plat == 'tiktok' else 'https://studio.youtube.com' }}" target="_blank" rel="noopener">abrir o {{ 'TikTok' if it.plat == 'tiktok' else 'YouTube Studio' }} {{ icone('externo', 'p') }}</a></span></div></li>
+        <li><div><b>Marque como postado</b>
+          <form method="post" action="/postar/{{ c.id }}/{{ it.plat }}" hx-post="/postar/{{ c.id }}/{{ it.plat }}" class="link-linha">
+            <input type="hidden" name="postado" value="1">
+            <input type="url" name="link" placeholder="Link do vídeo (opcional)" title="Opcional: com o link, a aba Resultados acompanha as views" aria-label="Link do vídeo no {{ nome }} (opcional)">
+            <button class="btn pri">{{ icone('check') }}Já postei</button>
+          </form></div></li>
+      </ol>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% elif not falhas %}
+<div class="vazio">
+  <div class="bolha">{{ icone('check', 'g') }}</div>
+  <h2>Nada para você postar agora</h2>
+  <p>Quando chegar o horário de um corte aprovado numa plataforma manual, ele aparece aqui com o vídeo e o texto prontos para colar.</p>
+  {% if proximos %}
+  <div class="linhas" style="width:min(560px, 100%); text-align:left; margin-top:8px">
+    <div class="linhas-cab"><span>Próximos agendados</span><span class="sp"></span><a href="/postar/agenda">ver todos</a></div>
+    {% for c in proximos %}<div class="linha"><div class="quando">{{ c.agendado_para|quando }}</div>
+      <div class="tx"><b>{{ pm.numero(c) }} {{ c.titulo_youtube }}</b><div class="meta">{{ c.podcast }}</div></div></div>{% endfor %}
+  </div>
+  {% else %}
+  <div class="row"><a class="btn pri" href="/">{{ icone('revisar') }}Revisar cortes</a></div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

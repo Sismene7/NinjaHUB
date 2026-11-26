@@ -1,0 +1,5 @@
+{% if andamento %}
+<div class="note info" hx-get="/dark/estado?aviso=1" hx-trigger="every 2s" hx-swap="outerHTML">
+  {{ icone('ia') }}<span>Trabalhando no vídeo #{{ andamento.id }}: {{ andamento.texto }} ({{ (andamento.frac * 100)|round|int }}%).</span>
+  <a class="btn peq" href="/dark/producao">Ver</a></div>
+{% endif %}

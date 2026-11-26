@@ -1,0 +1,20 @@
+<div class="dk-opcoes">
+  <form class="row" hx-get="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/opcoes" hx-target="#op-{{ ci }}-{{ j }}">
+    <input type="text" name="busca" value="{{ busca }}" placeholder="buscar outra coisa (em inglês)">
+    <button class="btn peq">{{ icone('busca') }}Buscar</button>
+    <span class="sp"></span><button type="button" class="btn peq fant" onclick="this.closest('.dk-opcoes').remove()">Fechar</button>
+  </form>
+  {% if opcoes %}
+  <div class="dk-opcoes-grade">
+    {% for o in opcoes %}
+    <form hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/escolher" hx-target="#c{{ ci }}-{{ j }}" hx-swap="outerHTML">
+      {% for k in ['origem', 'id', 'url', 'titulo', 'autor', 'licenca', 'pagina'] %}<input type="hidden" name="{{ k }}" value="{{ o[k] }}">{% endfor %}
+      <input type="hidden" name="busca" value="{{ busca }}">
+      <button class="dk-opcao" title="{{ o.titulo }} — {{ o.autor }} ({{ o.licenca }})">
+        <img src="{{ o.miniatura or o.url }}" alt="{{ o.titulo }}" loading="lazy" referrerpolicy="no-referrer">
+        <span class="peq">{{ o.licenca }} · {{ 'Commons' if o.origem == 'commons' else 'Pexels' }}</span></button>
+    </form>
+    {% endfor %}
+  </div>
+  {% else %}<p class="mut peq">Nada encontrado com licença livre para “{{ busca }}”. Tente termos mais simples em inglês.</p>{% endif %}
+</div>

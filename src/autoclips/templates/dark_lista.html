@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Dark · AutoClips{% endblock %}
+{% block cab %}<h1>Dark</h1>{% endblock %}
+{% block conteudo %}
+{% include "_dark_aviso_andamento.html" %}
+<section class="secao">
+  <h2>{{ titulo }}</h2>
+  {% if itens %}{% set todos = itens %}{% include "_dark_tabela.html" %}
+  {% elif vazio %}<div class="vazio"><div class="bolha">{{ icone('texto', 'g') }}</div><h2>{{ vazio }}</h2>
+    <div class="row"><a class="btn pri" href="/dark">{{ icone('mais') }}Novo vídeo</a></div></div>{% endif %}
+  {% if itens and itens|selectattr('status', 'equalto', 'roteiro')|list %}
+  <script>setTimeout(() => location.reload(), 8000);</script>{% endif %}
+</section>
+{% endblock %}

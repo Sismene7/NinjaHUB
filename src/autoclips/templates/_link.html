@@ -1,0 +1,61 @@
+{# "Cortar episódio pelo link". Volta com a mensagem de erro, sem perder o que foi digitado.
+   A confirmação de que o podcast libera cortes só aparece quando o sistema pede (podcast ainda não liberado). #}
+<form class="cartao link-form omnibox" id="form-link" method="post" action="/episodios/link" hx-post="/episodios/link" hx-target="this"
+      hx-swap="outerHTML" hx-disabled-elt="find button">
+  <label class="rotulo" for="link-url">{{ icone('link', 'p') }}Cortar um episódio pelo link
+    <span class="dica">{{ 'entra logo depois do episódio atual' if rodando else 'entra na frente da fila' }}; valem a carência e a permissão do podcast</span></label>
+  {% if erro %}<div class="note {{ 'warn' if confirmar else 'bad' }}" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+  <div class="link-linha">
+    <input type="url" id="link-url" name="url" value="{{ url or '' }}" placeholder="https://www.youtube.com/watch?v=..." required>
+    {% if nichos|length > 1 %}
+    <select name="nicho" aria-label="Nicho (canal)">{% for n in nichos %}<option {{ 'selected' if n == nicho }}>{{ n }}</option>{% endfor %}</select>
+    {% else %}<input type="hidden" name="nicho" value="{{ nichos[0] if nichos else '' }}">{% endif %}
+    <button class="btn escuro"><span class="rotulo-bt">Pôr na fila</span><span class="ind">Abrindo o link…</span></button>
+  </div>
+  {% if launchers %}
+  <div class="omnibox-launchers" role="group" aria-label="Launchers rápidos">
+    <span class="mut peq">Launchers:</span>
+    {% for l in launchers %}
+    <button type="button" class="opcao launcher-chip"
+            data-launcher
+            data-nicho="{{ l.nicho }}"
+            data-legenda="{{ l.legenda_preset }}"
+            data-layout="{{ l.layout }}"
+            data-plataformas="{{ l.plataformas|join(',') }}">{{ l.nome }}</button>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <details class="omnibox-adv">
+    <summary>{{ icone('ajustes', 'p') }}Personalizar legenda e layout</summary>
+    <div class="omnibox-opcoes">
+      <label class="peq mut">Legenda
+        <select name="legenda_preset" aria-label="Preset de legenda">
+          <option value="">Padrão do canal</option>
+          <option value="padrao">Clássico AutoClips</option>
+          <option value="papo_de_dono">Papo de Dono</option>
+          <option value="hormozi">Hormozi Impacto</option>
+          <option value="caixa_destaque">Tarja na Palavra</option>
+          <option value="neon">Neon Ciano</option>
+          <option value="minimalista">Minimalista Clean</option>
+          <option value="alto_contraste">Alto Contraste</option>
+        </select>
+      </label>
+      <label class="peq mut">Layout
+        <select name="layout" aria-label="Layout do vídeo">
+          <option value="">Padrão do canal</option>
+          <option value="auto">Automático</option>
+          <option value="rosto">Seguir rosto</option>
+          <option value="dividida">Tela dividida (2 pessoas)</option>
+          <option value="split_fundo">Tela dividida + vídeo de fundo</option>
+          <option value="desfocado">Fundo desfocado</option>
+        </select>
+      </label>
+      <input type="hidden" name="plataformas" value="">
+    </div>
+    <div class="legenda-preview" data-preview-legenda style="margin-top:8px" aria-hidden="true"></div>
+  </details>
+  {% if confirmar or confirmo %}
+  <label class="check"><input type="checkbox" name="confirmo" value="1" {{ 'checked' if confirmo }}>
+    <span>Confirmo que este podcast libera cortes (fica registrado como prova da liberação).</span></label>
+  {% endif %}
+</form>

@@ -1,0 +1,23 @@
+# Configuração geral do Garimpo (nichos ficam em nichos/).
+
+afiliados:
+  # Seu "tracking ID" do Associados Amazon (ex.: papodedono-20). Vazio = link sem comissão.
+  amazon: ""
+
+exportar:
+  pasta: data/exportar           # onde as pastas dos produtos são criadas
+  max_fotos: 10
+  baixar_video: true             # vídeo do anúncio (material real para a regra 70/30)
+
+# Chamadas para o fim do vídeo. {palavra} vem do nicho (cta_palavra) ou "QUERO".
+cta:
+  tiktok: "O link tá na minha bio, aproveita que ainda tá nesse preço."   # sacola laranja só p/ TikTok Shop
+  instagram: "Comenta {palavra} que eu te mando o link no Direct agora."
+  shorts: "O link tá no comentário fixado."
+  carrossel: "Comenta {palavra} que eu te mando"   # texto do botão no slide 5 (sem emoji)
+
+video:
+  voz: pt-BR-FranciscaNeural     # pt-BR-AntonioNeural (masculina) | pt-BR-ThalitaMultilingualNeural
+  velocidade: "+12%"
+  sfx: true                      # sons curtos na entrada das tarjas e do preço
+  musica: ""                     # caminho de uma música sua (sem direitos); vazio = sem música

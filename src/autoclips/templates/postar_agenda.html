@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "_postar_macros.html" as pm with context %}
+{% block titulo %}Agendados · AutoClips{% endblock %}
+{% block cab %}<h1>Postar</h1>{% endblock %}
+{% block conteudo %}
+{% for (nicho, formato), lista in grupos.items() %}
+<section class="secao">
+  <div class="cab">
+    <h2>{{ nicho }} · {{ {'longo': 'longos', 'compilado': 'compilados'}.get(formato, 'curtos') }} <span class="contador">{{ lista|length }}</span></h2>
+    <span class="sp"></span>
+    {% if lista|length >= 3 %}<form method="post" action="/agenda/reorganizar/{{ nicho }}/{{ formato }}" hx-post="/agenda/reorganizar/{{ nicho }}/{{ formato }}">
+      <button class="btn peq" title="Troca a ordem para não postar cortes do mesmo episódio (ou podcast) em seguida">{{ icone('refazer') }}Espalhar episódios</button></form>{% endif %}
+  </div>
+  <div class="linhas">
+    {% for c in lista %}
+    <div class="linha">
+      <div class="quando">{{ c.agendado_para|quando }}<small>{{ c.agendado_para|em_quanto }}</small></div>
+      {{ pm.thumb(c) }}
+      <div class="tx"><b>{{ pm.numero(c) }} {{ c.titulo_youtube }}</b>
+        <div class="meta"><span>{{ c.podcast }}</span><span>{{ c.dur|duracao }}</span></div>
+        {{ pm.plataformas(c) }}</div>
+      <div class="lado-dir">
+        <form method="post" action="/agenda/{{ c.id }}/manual" hx-post="/agenda/{{ c.id }}/manual"><button class="btn peq" data-confirmar="Postar este corte à mão agora? Ele sai da agenda e vai para “Para você postar”." title="Sem esperar o horário nem a API: baixe o vídeo, copie o texto e poste você mesmo">{{ icone('postar') }}Postar à mão</button></form>
+        {% if not loop.first %}<form method="post" action="/agenda/{{ c.id }}/mover/cima" hx-post="/agenda/{{ c.id }}/mover/cima"><button class="btn peq so-ic" title="Trocar de horário com o de cima" aria-label="Trocar com o de cima">{{ icone('seta-cima') }}</button></form>{% endif %}
+        {% if not loop.last %}<form method="post" action="/agenda/{{ c.id }}/mover/baixo" hx-post="/agenda/{{ c.id }}/mover/baixo"><button class="btn peq so-ic" title="Trocar de horário com o de baixo" aria-label="Trocar com o de baixo">{{ icone('seta-baixo') }}</button></form>{% endif %}
+        <details class="pop">
+          <summary class="btn peq" title="Mudar o horário">{{ icone('relogio') }}Horário</summary>
+          <form class="pop-painel dir baixo" method="post" action="/agenda/{{ c.id }}/horario" hx-post="/agenda/{{ c.id }}/horario">
+            <label class="rotulo" for="q{{ c.id }}">Novo horário</label>
+            <input type="datetime-local" id="q{{ c.id }}" name="quando" value="{{ c.agendado_para[:16] }}" min="{{ agora[:16] }}" required>
+            <button class="btn pri peq">Salvar</button>
+          </form>
+        </details>
+        <details class="pop">
+          <summary class="btn peq so-ic" title="Mais ações" aria-label="Mais ações">{{ icone('mais') }}</summary>
+          <div class="pop-menu dir baixo">
+            <form method="post" action="/agenda/{{ c.id }}/agora" hx-post="/agenda/{{ c.id }}/agora"><button data-confirmar="Publicar este corte agora?">{{ icone('postar') }}Postar agora</button></form>
+            <form method="post" action="/agenda/{{ c.id }}/voltar" hx-post="/agenda/{{ c.id }}/voltar"><button>{{ icone('seta-esq') }}Voltar para revisão</button></form>
+          </div>
+        </details>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="vazio">
+  <div class="bolha">{{ icone('calendario', 'g') }}</div>
+  <h2>Nada agendado</h2>
+  <p>Os cortes aprovados ocupam as próximas vagas de postagem de cada canal ({{ cfg.agenda.horarios_postagem.get('curto', [])|join(', ') }} para os curtos).</p>
+  <div class="row"><a class="btn pri" href="/">{{ icone('revisar') }}Revisar cortes</a></div>
+</div>
+{% endfor %}
+<p class="mut peq">Horários de postagem em <a href="/ajustes/nichos">Ajustes → Nichos e horários</a>. Com o YouTube conectado e
+  “agendar no YouTube” ligado, o vídeo sobe logo depois de aprovar e o próprio YouTube publica no horário.
+  Sem a conta conectada, use “Postar à mão”: o corte vai para Postar com o vídeo e o texto prontos.</p>
+{% endblock %}

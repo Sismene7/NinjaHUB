@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Dark · AutoClips{% endblock %}
+{% block cab %}<h1>Dark</h1>{% endblock %}
+{% block conteudo %}
+{% include "_dark_aviso_andamento.html" %}
+
+<div class="workbench">
+  <form method="post" action="/dark/novo" enctype="multipart/form-data" class="cartao workbench-form">
+    <div class="workbench-cab">
+      <h2>Novo vídeo</h2>
+      <p class="mut peq">A IA escreve o roteiro em capítulos e cenas. Você revisa e confere os fatos, e o AutoClips produz voz,
+        cenas animadas, efeitos e trilha — tudo no seu computador. Com pesquisa colada abaixo, os fatos saem dela em vez da memória da IA.</p>
+    </div>
+    <div class="workbench-body">
+      <div class="campo"><label for="tema">Tema</label>
+        <input type="text" id="tema" name="tema" required autocomplete="off"
+          placeholder="ex.: Como a Blockbuster recusou comprar a Netflix e quebrou"></div>
+      <div class="form-grid">
+        <div class="campo"><label for="canal">Canal</label>
+          <select id="canal" name="canal">{% for k, c in canais.items() %}<option value="{{ k }}">{{ c.nome or k }} ({{ c.canal }})</option>{% endfor %}</select></div>
+        <div class="campo"><label for="minutos">Minutos</label>
+          <input type="number" id="minutos" name="minutos" min="1" max="15" step="0.5"
+            value="{{ (canais.values()|first).minutos if canais else 5 }}"></div>
+      </div>
+      <div class="campo"><label for="estilo">Estilo narrativo e visual</label>
+        <select id="estilo" name="estilo">
+          <option value="padrao">Documentário Padrão</option>
+          <option value="business">Negócios & Bastidores</option>
+          <option value="investigativo">Investigativo & Mistério</option>
+          <option value="curiosidade_rapida">Ritmo Rápido & Impacto</option>
+          <option value="historia_ilustrada">História Ilustrada</option>
+        </select>
+      </div>
+      <div class="campo"><label for="i2v">Animação de fotos (abertura)</label>
+        <select id="i2v" name="i2v">
+          <option value="">Padrão (cenas do AutoClips)</option>
+          <option value="ken_burns">Ken Burns local (zoom/pan cinematográfico)</option>
+          <option value="fal">I2V fal.ai (requer FAL_KEY; cai para Ken Burns)</option>
+          <option value="replicate">I2V Replicate (requer REPLICATE_API_TOKEN)</option>
+        </select>
+      </div>
+      <div class="campo"><label for="fontes">Pesquisa / fontes <span class="mut peq">opcional, mas recomendado</span></label>
+        <textarea id="fontes" name="fontes" rows="5" placeholder="Cole aqui trechos de reportagens, livros, relatórios… com datas e números."></textarea></div>
+      <div class="campo"><label for="arquivo_fontes">ou envie um .txt</label>
+        <input type="file" id="arquivo_fontes" name="arquivo_fontes" accept=".txt,.md"></div>
+    </div>
+    <div class="workbench-foot">
+      <button class="btn pri">{{ icone('ia') }}Escrever roteiro</button>
+      <span class="mut peq">1 a 3 min · vai para Roteiros</span>
+    </div>
+  </form>
+
+  <section class="workbench-stage secao">
+    <h2>Todos os vídeos</h2>
+    {% if todos %}{% include "_dark_tabela.html" %}
+    {% else %}<div class="vazio"><div class="bolha">{{ icone('ia', 'g') }}</div><h2>Nenhum vídeo ainda</h2>
+      <p>Escreva um tema ao lado para começar.</p></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

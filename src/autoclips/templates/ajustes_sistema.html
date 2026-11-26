@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block titulo %}Sistema · AutoClips{% endblock %}
+{% block cab %}<h1>Ajustes</h1>{% endblock %}
+{% block conteudo %}
+<p class="intro">O mesmo que o comando <code>uv run autoclips verificar</code> confere. Para mudar algo que não está na tela, edite o
+<code>config.yaml</code> (ou peça no chat) e reinicie o AutoClips.</p>
+
+<section class="secao">
+  <h2>Contas</h2>
+  <div class="linhas">
+    {% for c in contas %}
+    <div class="linha">
+      <div class="tx"><b>{{ {'youtube': 'YouTube', 'tiktok': 'TikTok'}.get(c.plataforma, c.plataforma) }} · {{ c.conta }}</b>
+        <div class="meta"><span>nicho {{ c.nicho }}</span><span>{{ {'manual': 'manual: você posta', 'api': 'automático', 'direto': 'automático', 'rascunho': 'rascunho no app'}.get(c.modo, c.modo) }}</span></div>
+        {% if c.modo != 'manual' and not c.conectado %}<div class="mut peq">no terminal: <code>uv run autoclips login-{{ c.plataforma }} {{ c.conta }}</code></div>{% endif %}</div>
+      <div class="lado-dir">
+        {% if c.modo == 'manual' %}<span class="pill">não precisa conectar</span>
+        {% elif c.conectado %}<span class="pill ok">{{ icone('check') }}conectada</span>
+        {% else %}<span class="pill bad">não conectada</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="mut peq">Projetos novos da API do YouTube sobem vídeos como privados até a auditoria do Google; até lá, o modo manual é mais seguro.
+    Veja o LEIAME.md.</p>
+</section>
+
+<div class="grade-2">
+  <section class="cartao secao">
+    <h2>Instalação</h2>
+    <ul class="check-lista">
+      {% for i in itens %}
+      <li><span class="s {{ 'ok' if i.ok else ('warn' if i.aviso else 'bad') }}">{{ '✓' if i.ok else ('⚠' if i.aviso else '✗') }}</span>
+        <div>{{ i.item }}{% if i.dica %}<div class="mut peq">→ {{ i.dica }}</div>{% endif %}</div></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <div class="secao">
+    <section class="cartao secao" id="motor-ia">
+      <div class="row">
+        <h2 style="margin:0">Motor de IA</h2>
+        <span class="pill {{ 'ok' if ia_st.ok else 'bad' }}">{{ 'Conectada · ' if ia_st.ok else 'Precisa configurar · ' }}{{ motor_ativo }}</span>
+      </div>
+      {% if not ia_st.ok %}
+      <div class="note bad" role="alert">{{ icone('alerta') }}<span>{{ ia_st.aviso }} Escolha um motor abaixo (ex.: <b>agy</b> sem precisar pagar assinatura extra, ou <b>OpenRouter/Gemini</b> com sua chave).</span></div>
+      {% endif %}
+      <p class="mut peq">Usado para avaliar cortes, sugerir buscas, escrever roteiros Dark e dublagens. Troque de provedor ou salve a chave de API direto aqui:</p>
+      <form method="post" action="/sistema/ia" class="form-grid" id="form-ia">
+        <div class="campo"><label for="ia-motor">Motor</label>
+          <select id="ia-motor" name="motor_ia">
+            {% for val, rot in motores_ia %}
+            <option value="{{ val }}" {{ 'selected' if cfg.get('motor_ia', 'auto') == val }}>{{ rot }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="campo"><label for="ia-modelo">Modelo</label>
+          <input id="ia-modelo" type="text" name="modelo_ia" value="{{ cfg.get('modelo_ia', '') }}" required
+                 placeholder="ex.: gemini-4-hydrogen-high ou google/gemini-2.5-flash">
+        </div>
+        <div class="campo"><label for="ia-key">Chave de API <span class="dica">{{ 'já salva ✓ (deixe em branco para manter)' if ia_st.tem_chave_env else 'grava com segurança no .env' }}</span></label>
+          <input id="ia-key" type="password" name="api_key" autocomplete="new-password"
+                 placeholder="{{ '•••••••• (já configurada)' if ia_st.tem_chave_env else 'sk-or-... / AIza... (não precisa para agy/ollama)' }}">
+        </div>
+        <div class="campo"><label for="ia-env">Variável da chave no .env <span class="dica">opcional</span></label>
+          <input id="ia-env" type="text" name="api_key_env" value="{{ (cfg.get('ia') or {}).get('api_key_env', '') }}"
+                 placeholder="{{ ia_st.env_nome or 'ex.: OPENROUTER_API_KEY' }}">
+        </div>
+        <div class="campo largo"><label for="ia-url">URL da API <span class="dica">opcional (só para servidor compatível / Ollama)</span></label>
+          <input id="ia-url" type="url" name="base_url" value="{{ (cfg.get('ia') or {}).get('base_url', '') }}"
+                 placeholder="padrão automático do motor">
+        </div>
+        <div class="largo opcoes">
+          <span class="mut peq">Configurar em 1 clique:</span>
+          <button type="button" class="opcao" onclick="var f=this.form;f.motor_ia.value='agy';f.modelo_ia.value='gemini-4-hydrogen-high';f.base_url.value='';f.api_key_env.value='';">agy · Gemini 4 Hydrogen</button>
+          <button type="button" class="opcao" onclick="var f=this.form;f.motor_ia.value='agy';f.modelo_ia.value='gemini-3.8-flash-high';f.base_url.value='';f.api_key_env.value='';">agy · Gemini 3.8 Flash</button>
+          <button type="button" class="opcao" onclick="var f=this.form;f.motor_ia.value='openrouter';f.modelo_ia.value='google/gemini-2.5-flash';f.base_url.value='';f.api_key_env.value='OPENROUTER_API_KEY';f.api_key.focus();">OpenRouter · Gemini Flash</button>
+          <button type="button" class="opcao" onclick="var f=this.form;f.motor_ia.value='gemini';f.modelo_ia.value='gemini-2.5-flash';f.base_url.value='';f.api_key_env.value='GEMINI_API_KEY';f.api_key.focus();">Gemini API oficial</button>
+          <button type="button" class="opcao" onclick="var f=this.form;f.motor_ia.value='groq';f.modelo_ia.value='llama-3.3-70b-versatile';f.base_url.value='';f.api_key_env.value='GROQ_API_KEY';f.api_key.focus();">Groq · Llama 3.3</button>
+          <button type="button" class="opcao" onclick="var f=this.form;f.motor_ia.value='ollama';f.modelo_ia.value='llama3.1';f.base_url.value='http://localhost:11434/v1/chat/completions';f.api_key_env.value='';">Ollama local</button>
+        </div>
+        <div class="largo row">
+          <button class="btn pri">Salvar motor de IA</button>
+          <button type="button" class="btn" hx-post="/sistema/ia/testar" hx-target="#ia-teste-res" hx-swap="innerHTML" hx-disabled-elt="this">Testar conexão IA</button>
+        </div>
+        <div class="largo" id="ia-teste-res"></div>
+      </form>
+    </section>
+
+    <section class="cartao secao" id="regras-pipeline">
+      <h2>Regras, limites e rodadas</h2>
+      <p class="mut peq">Horários em <a href="/ajustes/nichos#horarios">Nichos e horários</a>. O restante pode ser ajustado aqui sem abrir YAML.</p>
+      <form method="post" action="/sistema/regras" hx-post="/sistema/regras" hx-swap="none" class="form-grid">
+        <div class="campo"><label for="rg-eps">Episódios por rodada</label>
+          <input id="rg-eps" type="number" name="episodios_por_execucao" min="1" max="20" value="{{ cfg.limites.episodios_por_execucao }}"></div>
+        <div class="campo"><label for="rg-nota">Nota mínima dos cortes (1–10)</label>
+          <input id="rg-nota" type="number" step="0.5" min="1" max="10" name="nota_minima" value="{{ cfg.limites.nota_minima }}"></div>
+        <div class="campo"><label for="rg-car">Carência pós-publicação (horas)</label>
+          <input id="rg-car" type="number" min="0" max="168" name="carencia_horas" value="{{ cfg.limites.carencia_horas }}"></div>
+        <div class="campo"><label for="rg-id">Idade máxima do episódio (dias)</label>
+          <input id="rg-id" type="number" min="1" max="365" name="idade_maxima_episodio_dias" value="{{ cfg.limites.idade_maxima_episodio_dias }}"></div>
+        <div class="campo"><label for="rg-dur">Duração mínima de episódio (min)</label>
+          <input id="rg-dur" type="number" min="5" max="120" name="duracao_minima_episodio_min" value="{{ cfg.limites.duracao_minima_episodio_min }}"></div>
+        <div class="largo row">
+          <label class="check"><input type="checkbox" name="cortar_sozinho" value="1" {{ 'checked' if cfg.agenda.get('cortar_sozinho') }}><span>Cortar sozinho nos horários agendados</span></label>
+          <label class="check"><input type="checkbox" name="auto_acompanhar_liberados" value="1" {{ 'checked' if cfg.get('descoberta', {}).get('auto_acompanhar_liberados') }}><span>Acompanhar sozinho podcasts liberados</span></label>
+        </div>
+        <div class="largo row"><button class="btn pri">Salvar regras</button></div>
+      </form>
+    </section>
+
+    <section class="cartao secao" id="pub-limpeza">
+      <h2>Publicação e limpeza automática</h2>
+      <form method="post" action="/sistema/publicacao" hx-post="/sistema/publicacao" hx-swap="none" class="form-grid">
+        <div class="campo"><label for="pb-yt-m">YouTube: modo</label>
+          <select id="pb-yt-m" name="yt_modo">
+            <option value="api" {{ 'selected' if cfg.publicacao.youtube.modo == 'api' }}>Automático (API)</option>
+            <option value="manual" {{ 'selected' if cfg.publicacao.youtube.modo == 'manual' }}>Manual (você posta)</option>
+          </select>
+        </div>
+        <div class="campo"><label for="pb-yt-p">YouTube: privacidade</label>
+          <select id="pb-yt-p" name="yt_priv">
+            <option value="public" {{ 'selected' if cfg.publicacao.youtube.privacidade == 'public' }}>Público</option>
+            <option value="unlisted" {{ 'selected' if cfg.publicacao.youtube.privacidade == 'unlisted' }}>Não listado</option>
+            <option value="private" {{ 'selected' if cfg.publicacao.youtube.privacidade == 'private' }}>Privado</option>
+          </select>
+        </div>
+        <div class="campo"><label for="pb-tt-m">TikTok: modo</label>
+          <select id="pb-tt-m" name="tt_modo">
+            <option value="manual" {{ 'selected' if cfg.publicacao.tiktok.modo == 'manual' }}>Manual (pacote na tela)</option>
+            <option value="rascunho" {{ 'selected' if cfg.publicacao.tiktok.modo == 'rascunho' }}>Rascunho no app</option>
+            <option value="direto" {{ 'selected' if cfg.publicacao.tiktok.modo == 'direto' }}>Publicação direta</option>
+          </select>
+        </div>
+        <div class="campo"><label for="pb-can">Nome do canal nos textos</label>
+          <input id="pb-can" type="text" name="pub_canal" value="{{ cfg.publicacao.canal }}"></div>
+        <div class="campo largo"><label for="pb-cred">Modelo de crédito automático</label>
+          <input id="pb-cred" type="text" name="pub_credito" value="{{ cfg.publicacao.credito }}"></div>
+        <div class="campo"><label for="lp-rej">Apagar rejeitados após (dias)</label>
+          <input id="lp-rej" type="number" min="1" max="365" name="rejeitados_dias" value="{{ cfg.limpeza.rejeitados_dias }}"></div>
+        <div class="campo"><label for="lp-pub">Apagar publicados após (dias)</label>
+          <input id="lp-pub" type="number" min="1" max="365" name="publicados_dias" value="{{ cfg.limpeza.publicados_dias }}"></div>
+        <div class="largo row">
+          <label class="check"><input type="checkbox" name="yt_agendar" value="1" {{ 'checked' if cfg.publicacao.youtube.get('agendar_no_youtube') }}><span>Agendar direto no YouTube ao aprovar</span></label>
+          <label class="check"><input type="checkbox" name="tt_metricas" value="1" {{ 'checked' if cfg.publicacao.tiktok.get('coletar_metricas') }}><span>Coletar métricas do TikTok</span></label>
+        </div>
+        <div class="largo row"><button class="btn pri">Salvar publicação e limpeza</button></div>
+      </form>
+    </section>
+
+    <details class="form-novo" id="dark-config">
+      <summary>{{ icone('ia') }}Configurar canal Dark e animação I2V</summary>
+      <div class="corpo">
+        {% set dkc = (cfg.get('dark', {}).get('canais') or {}) %}
+        {% set first_k = (dkc|list)[0] if dkc else 'ruptura' %}
+        {% set first_c = dkc.get(first_k, {}) %}
+        <form method="post" action="/sistema/dark-canal" class="form-grid">
+          <div class="campo"><label for="dk-id">ID do canal Dark</label>
+            <input id="dk-id" type="text" name="canal_id" value="{{ first_k }}" required></div>
+          <div class="campo"><label for="dk-nm">Nome exibido</label>
+            <input id="dk-nm" type="text" name="nome" value="{{ first_c.get('nome', 'Ruptura') }}"></div>
+          <div class="campo"><label for="dk-ar">@ do canal</label>
+            <input id="dk-ar" type="text" name="arroba" value="{{ first_c.get('canal', '@Canal') }}"></div>
+          <div class="campo"><label for="dk-min">Minutos padrão</label>
+            <input id="dk-min" type="number" step="0.5" min="1" max="15" name="minutos" value="{{ first_c.get('minutos', 10) }}"></div>
+          <div class="campo"><label for="dk-voz">Motor de voz</label>
+            <select id="dk-voz" name="motor_voz">
+              <option value="chatterbox" {{ 'selected' if first_c.get('motor_voz') == 'chatterbox' }}>Chatterbox (GPU / PT-BR natural)</option>
+              <option value="kokoro" {{ 'selected' if first_c.get('motor_voz') == 'kokoro' }}>Kokoro (CPU / Mac)</option>
+            </select>
+          </div>
+          <div class="campo"><label for="dk-i2v">I2V padrão nas fotos</label>
+            {% set i2vp = (cfg.get('dark', {}).get('i2v') or {}).get('provedor', 'off') %}
+            <select id="dk-i2v" name="i2v_padrao">
+              <option value="off" {{ 'selected' if i2vp == 'off' }}>Desligado (cenas AutoClips)</option>
+              <option value="ken_burns" {{ 'selected' if i2vp == 'ken_burns' }}>Ken Burns local</option>
+              <option value="fal" {{ 'selected' if i2vp == 'fal' }}>fal.ai (FAL_KEY)</option>
+              <option value="replicate" {{ 'selected' if i2vp == 'replicate' }}>Replicate</option>
+            </select>
+          </div>
+          <div class="campo largo"><label for="dk-tema">Tema / linha editorial do canal</label>
+            <input id="dk-tema" type="text" name="tema" value="{{ first_c.get('tema', '') }}"></div>
+          <div class="largo row"><button class="btn pri">Salvar canal Dark</button></div>
+        </form>
+      </div>
+    </details>
+
+    <section class="cartao secao">
+      <h2>Espaço em disco</h2>
+      <div class="dados">
+        <div><span>Total em data/</span><b>{{ disco.total|tamanho }}</b></div>
+        <div><span>Episódios (transcrições e sobras)</span><b>{{ disco.episodios|tamanho }}</b></div>
+        <div><span>Cortes prontos</span><b>{{ disco.cortes|tamanho }}</b></div>
+        <div><span>Exportados</span><b>{{ disco.exportar|tamanho }}</b></div>
+      </div>
+      <p class="mut peq">A limpeza roda sozinha uma vez por dia: apaga vídeos de rejeitados há mais de {{ cfg.limpeza.rejeitados_dias }} dias,
+        de publicados há mais de {{ cfg.limpeza.publicados_dias }} dias (menos os que faltam você postar) e sobras de downloads. Transcrições ficam.</p>
+      <form method="post" action="/limpar" hx-post="/limpar" hx-disabled-elt="find button"><button class="btn">{{ icone('lixo') }}<span class="rotulo-bt">Limpar agora</span><span class="ind">Limpando…</span></button></form>
+    </section>
+  </div>
+</div>
+{% endblock %}

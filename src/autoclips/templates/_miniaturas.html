@@ -1,0 +1,32 @@
+{# Miniatura de um vídeo longo ou compilado (vai junto para o YouTube). A primeira opção, quando a IA
+   escreveu as 3 linhas, é a do estilo do canal: dá para mudar o texto e refazer, ou espelhar a pessoa. #}
+<div class="miniaturas" id="minis-{{ c.id }}">
+  <p class="mut peq">Clique para escolher a miniatura que vai para o YouTube (precisa do canal verificado).</p>
+  <div class="minis-grade">
+    {% for m in c.minis %}
+    <button type="button" class="mini-op {{ 'on' if c.mini_escolhida == loop.index }}" hx-post="/corte/{{ c.id }}/miniatura"
+            hx-vals='{"escolha": "{{ loop.index }}"}' hx-target="#minis-{{ c.id }}" hx-swap="outerHTML"
+            aria-pressed="{{ 'true' if c.mini_escolhida == loop.index else 'false' }}" title="Opção {{ loop.index }}">
+      <img src="/miniatura/{{ c.id }}/{{ loop.index }}?v={{ c.minis_v[loop.index0] }}" alt="Opção {{ loop.index }} de miniatura">
+    </button>
+    {% endfor %}
+    <button type="button" class="mini-op nenhuma {{ 'on' if not c.mini_escolhida }}" hx-post="/corte/{{ c.id }}/miniatura"
+            hx-vals='{"escolha": "0"}' hx-target="#minis-{{ c.id }}" hx-swap="outerHTML"
+            aria-pressed="{{ 'true' if not c.mini_escolhida else 'false' }}">Sem miniatura<br><span class="mut peq">o YouTube escolhe</span></button>
+  </div>
+  {% if c.mini_estilo %}
+  <div class="mini-texto">
+    <span class="rotulo">Texto da miniatura do canal <span class="dica">a linha do meio vai na faixa de destaque</span></span>
+    <div class="mini-linhas">
+      {% for t in c.mini_l %}<input type="text" name="mini" value="{{ t }}" aria-label="Linha {{ loop.index }} da miniatura" autocomplete="off">{% endfor %}
+    </div>
+    <div class="row">
+      <button type="button" class="btn peq" hx-post="/corte/{{ c.id }}/miniatura-texto" hx-include="#minis-{{ c.id }} [name=mini]"
+              hx-target="#minis-{{ c.id }}" hx-swap="outerHTML">{{ icone('refazer') }}<span class="rotulo-bt">Refazer com este texto</span><span class="ind">Refazendo…</span></button>
+      <button type="button" class="btn peq fant" hx-post="/corte/{{ c.id }}/miniatura-texto" hx-vals='{"acao": "espelhar"}'
+              hx-include="#minis-{{ c.id }} [name=mini]" hx-target="#minis-{{ c.id }}" hx-swap="outerHTML"
+              title="Vira a pessoa para ela olhar para o texto (nunca automático: espelha logos e microfones)">Espelhar pessoa</button>
+    </div>
+  </div>
+  {% endif %}
+</div>

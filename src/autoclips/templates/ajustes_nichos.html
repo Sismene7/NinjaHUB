@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block titulo %}Nichos · AutoClips{% endblock %}
+{% block cab %}<h1>Ajustes</h1>{% endblock %}
+{% block conteudo %}
+<p class="intro">Cada nicho é um canal: uma conta no YouTube e outra no TikTok, alimentadas por podcasts do mesmo tema.
+O que você muda aqui é gravado no <code>config.yaml</code>, com cópia de segurança em <code>data/config-backups/</code>.</p>
+
+{% if procurando %}<div class="note info">{{ icone('busca') }}<span>Procurando podcasts de “{{ procura.nicho }}” desde {{ procura.inicio|quando }}.</span>
+  <a class="btn peq" href="/ajustes/podcasts?ver=sugerido">Ver sugeridos</a></div>
+{% elif procura and procura.fim %}<div class="note">{{ icone('busca') }}<span>Última procura: “{{ procura.nicho }}”, terminou {{ procura.fim|ha_quanto }}.</span>
+  <a class="btn peq" href="/ajustes/podcasts?ver=sugerido">Ver sugeridos</a></div>{% endif %}
+
+{% for n in nichos %}
+<section class="cartao secao nicho">
+  <div class="cab">
+    <h2>{{ n.nome }}</h2>
+    <span class="mut peq">{{ n.formatos|join(' e ') }}</span>
+    <span class="sp"></span>
+    <form method="post" action="/nicho/{{ n.nome }}/procurar" hx-post="/nicho/{{ n.nome }}/procurar">
+      <button class="btn peq" title="Busca no YouTube, inclusive por “cortes liberados”">{{ icone('busca') }}Procurar podcasts</button></form>
+  </div>
+  <p>{{ n.descricao }}</p>
+  <div class="row peq">
+    <span class="pill {{ 'ok' if n.pod.acompanhando }}">{{ n.pod.acompanhando or 0 }} podcast(s) acompanhado(s)</span>
+    {% if n.pod.sugeridos %}<a class="pill info" href="/ajustes/podcasts?ver=sugerido">{{ n.pod.sugeridos }} sugerido(s)</a>{% endif %}
+    <span class="pill">{{ n.cortes.revisar or 0 }} para revisar</span>
+    <span class="pill">{{ n.cortes.agendados or 0 }} agendado(s)</span>
+    <span class="pill">{{ n.cortes.publicados or 0 }} publicado(s)</span>
+  </div>
+  <div class="grade-2 peq">
+    <div><b>Buscas</b><ul class="lista-curta">{% for b in n.buscas %}<li>{{ b }}</li>{% endfor %}</ul></div>
+    <div><b>Hashtags</b><div class="mut">{{ n.hashtags|join(' ') or '–' }}</div>
+      <b style="display:block;margin-top:8px">Contas</b>
+      {% for plat, conta in n.contas_s.items() %}<div>{{ {'youtube': 'YouTube', 'tiktok': 'TikTok'}[plat] }}: {{ conta.conta }}
+        <span class="mut">· {{ 'manual' if conta.modo == 'manual' else ('conectada' if conta.conectado else 'não conectada') }}</span></div>{% endfor %}
+    </div>
+  </div>
+  <details class="form-novo"><summary>{{ icone('ajustes') }}Editar este nicho</summary>
+    <div class="corpo">{% with form = n.form %}{% include "_nicho_form.html" %}{% endwith %}</div>
+  </details>
+</section>
+{% endfor %}
+
+<details class="form-novo" {{ 'open' if not nichos }}>
+  <summary>{{ icone('ia') }}Criar um nicho novo</summary>
+  <div class="corpo">{% include "_nicho_form.html" %}</div>
+</details>
+
+<section class="cartao secao" id="horarios">
+  <h2>Horários</h2>
+  <form method="post" action="/nichos/rodadas" hx-post="/nichos/rodadas" class="campo">
+    <label for="h-rodadas">Buscas automáticas <span class="dica">{{ 'busca e corta os melhores' if cfg.agenda.get('cortar_sozinho') else 'só procuram episódios; você escolhe o que cortar' }}</span></label>
+    <div class="link-linha"><input id="h-rodadas" type="text" name="horarios" value="{{ cfg.agenda.rodar_pipeline_as|join(', ') }}"><button class="btn">Salvar</button></div>
+  </form>
+  {% for formato, horas in cfg.agenda.horarios_postagem.items() %}
+  <form method="post" action="/nichos/postagem" hx-post="/nichos/postagem" class="campo">
+    <input type="hidden" name="formato" value="{{ formato }}">
+    <label for="h-{{ formato }}">Postagem dos {{ formato }}s</label>
+    <div class="link-linha"><input id="h-{{ formato }}" type="text" name="horarios" value="{{ horas|join(', ') }}"><button class="btn">Salvar</button></div>
+  </form>
+  {% endfor %}
+  <p class="mut peq">Horários no formato HH:MM, separados por vírgula. Valem para todos os nichos; cada nicho tem as
+    suas vagas nesses horários. Em Resultados aparece a sugestão dos horários que mais rendem.</p>
+</section>
+
+<section class="cartao secao" id="brand-kit">
+  <h2>Visual e Brand Kit padrão</h2>
+  <form method="post" action="/nichos/brand-kit" hx-post="/nichos/brand-kit" hx-swap="none" class="form-grid">
+    <div class="campo"><label for="bk-leg">Preset de legenda padrão</label>
+      <select id="bk-leg" name="legenda_preset">
+        {% set lp = cfg.edicao.get('legenda_preset', 'padrao') %}
+        <option value="padrao" {{ 'selected' if lp == 'padrao' }}>Clássico AutoClips</option>
+        <option value="papo_de_dono" {{ 'selected' if lp == 'papo_de_dono' }}>Papo de Dono</option>
+        <option value="hormozi" {{ 'selected' if lp == 'hormozi' }}>Hormozi Impacto</option>
+        <option value="caixa_destaque" {{ 'selected' if lp == 'caixa_destaque' }}>Tarja na Palavra</option>
+        <option value="neon" {{ 'selected' if lp == 'neon' }}>Neon Ciano</option>
+        <option value="minimalista" {{ 'selected' if lp == 'minimalista' }}>Minimalista Clean</option>
+        <option value="alto_contraste" {{ 'selected' if lp == 'alto_contraste' }}>Alto Contraste</option>
+      </select>
+    </div>
+    <div class="campo"><label for="bk-lay">Layout padrão (9:16)</label>
+      <select id="bk-lay" name="layout">
+        {% set ly = cfg.edicao.get('layout', 'auto') %}
+        <option value="auto" {{ 'selected' if ly == 'auto' }}>Automático</option>
+        <option value="rosto" {{ 'selected' if ly == 'rosto' }}>Seguir rosto</option>
+        <option value="dividida" {{ 'selected' if ly == 'dividida' }}>Tela dividida (2 pessoas)</option>
+        <option value="split_fundo" {{ 'selected' if ly == 'split_fundo' }}>Tela dividida + vídeo de fundo</option>
+        <option value="desfocado" {{ 'selected' if ly == 'desfocado' }}>Fundo desfocado</option>
+      </select>
+    </div>
+    <div class="campo largo"><label for="bk-fundo">Pasta de vídeos de fundo em loop <span class="dica">usada no layout “Tela dividida + vídeo de fundo”</span></label>
+      <input id="bk-fundo" type="text" name="fundo_pasta" value="{{ cfg.edicao.get('fundo_pasta', '') }}" placeholder="ex.: dados/fundos">
+    </div>
+    <div class="campo largo">
+      <span class="peq mut">Prévia do preset selecionado</span>
+      <div class="legenda-preview" data-preview-legenda aria-hidden="true"></div>
+    </div>
+    <div class="largo row"><button class="btn pri">Salvar Brand Kit</button></div>
+  </form>
+
+  <details class="omnibox-adv" style="margin-top:8px">
+    <summary>{{ icone('ajustes', 'p') }}Ajustes finos de legenda, cortes, vinheta e placa de vídeo</summary>
+    <form method="post" action="/nichos/edicao-avancada" hx-post="/nichos/edicao-avancada" hx-swap="none" class="form-grid">
+      <div class="campo"><label for="ed-cd">Cor destaque (#hex)</label>
+        <input id="ed-cd" type="text" name="cor_destaque" value="{{ cfg.edicao.get('cor_destaque', '#FFD400') }}"></div>
+      <div class="campo"><label for="ed-ck">Cor palavra-chave (#hex)</label>
+        <input id="ed-ck" type="text" name="cor_palavra_chave" value="{{ cfg.edicao.get('cor_palavra_chave', '#3DDC84') }}"></div>
+      <div class="campo"><label for="ed-pl">Palavras por legenda (curtos)</label>
+        <input id="ed-pl" type="number" min="1" max="8" name="palavras_por_legenda" value="{{ cfg.edicao.get('palavras_por_legenda', 3) }}"></div>
+      <div class="campo"><label for="ed-esc">Escala da palavra ativa (1.0–1.5)</label>
+        <input id="ed-esc" type="number" step="0.02" min="1.0" max="1.5" name="palavra_ativa_escala" value="{{ cfg.edicao.get('palavra_ativa_escala', 1.12) }}"></div>
+      <div class="campo"><label for="ed-pm">Pausa máxima antes de cortar (s)</label>
+        <input id="ed-pm" type="number" step="0.05" min="0.15" max="2.0" name="pausa_maxima_s" value="{{ cfg.edicao.get('pausa_maxima_s', 0.35) }}"></div>
+      <div class="campo"><label for="ed-cod">Codificador de vídeo</label>
+        <select id="ed-cod" name="codificador">
+          {% set cd = cfg.edicao.get('codificador', 'auto') %}
+          <option value="auto" {{ 'selected' if cd == 'auto' }}>Automático (NVENC se disponível)</option>
+          <option value="nvenc" {{ 'selected' if cd == 'nvenc' }}>NVIDIA NVENC</option>
+          <option value="libx264" {{ 'selected' if cd == 'libx264' }}>Processador (libx264)</option>
+          <option value="videotoolbox" {{ 'selected' if cd == 'videotoolbox' }}>Mac VideoToolbox</option>
+        </select>
+      </div>
+      {% set vn = cfg.edicao.get('vinheta') or {} %}
+      <div class="campo"><label for="ed-vs">Duração da vinheta (s, 0 = sem)</label>
+        <input id="ed-vs" type="number" step="0.5" min="0" max="15" name="vinheta_segundos" value="{{ vn.get('segundos', 3) }}"></div>
+      <div class="campo"><label for="ed-vc">Fim nos Shorts</label>
+        <select id="ed-vc" name="vinheta_curto">
+          <option value="selo" {{ 'selected' if vn.get('curto', 'selo') == 'selo' }}>Selo “Siga @canal” (mantém o loop)</option>
+          <option value="vinheta" {{ 'selected' if vn.get('curto') == 'vinheta' }}>Vinheta de tela cheia</option>
+        </select>
+      </div>
+      <div class="campo largo"><label for="ed-sel">Texto do selo</label>
+        <input id="ed-sel" type="text" name="vinheta_selo" value="{{ vn.get('selo', '') }}"></div>
+      <div class="largo row" style="gap:14px">
+        <label class="check"><input type="checkbox" name="remover_pausas" value="1" {{ 'checked' if cfg.edicao.get('remover_pausas', True) }}><span>Cortar pausas</span></label>
+        <label class="check"><input type="checkbox" name="zoom" value="1" {{ 'checked' if cfg.edicao.get('zoom', True) }}><span>Zoom nos destaques</span></label>
+        <label class="check"><input type="checkbox" name="zoom_suave" value="1" {{ 'checked' if cfg.edicao.get('zoom_suave', False) }}><span>Zoom Ken Burns contínuo</span></label>
+        <label class="check"><input type="checkbox" name="emoji" value="1" {{ 'checked' if cfg.edicao.get('emoji', True) }}><span>Emojis</span></label>
+        <label class="check"><input type="checkbox" name="cartoes" value="1" {{ 'checked' if cfg.edicao.get('cartoes', True) }}><span>Cartões de número</span></label>
+        <label class="check"><input type="checkbox" name="tarja" value="1" {{ 'checked' if cfg.edicao.get('tarja', True) }}><span>Tarja quem fala</span></label>
+        <label class="check"><input type="checkbox" name="baixar_episodio_completo" value="1" {{ 'checked' if cfg.edicao.get('baixar_episodio_completo', True) }}><span>Baixar episódio completo</span></label>
+      </div>
+      <div class="largo row"><button class="btn">Salvar ajustes finos</button></div>
+    </form>
+  </details>
+</section>
+
+<section class="cartao secao" id="launchers">
+  <h2>Launchers rápidos (1 clique)</h2>
+  <p class="mut peq">Pacotes salvos na Omnibox de colar link combinando nicho, preset de legenda, layout e plataformas.</p>
+  {% if cfg.get('launchers') %}
+  <div class="linhas">
+    {% for l in cfg.get('launchers') %}
+    <div class="linha">
+      <div class="tx"><b>{{ l.nome }}</b>
+        <div class="meta"><span>{{ l.nicho or 'padrão' }}</span><span>{{ l.legenda_preset or 'padrão' }}</span>
+          <span>{{ l.layout or 'auto' }}</span><span>{{ (l.plataformas or [])|join(', ') }}</span></div></div>
+      <div class="lado-dir">
+        <form method="post" action="/nichos/launchers"><input type="hidden" name="acao" value="remover">
+          <input type="hidden" name="nome" value="{{ l.nome }}"><button class="btn peq perigo">Remover</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <form method="post" action="/nichos/launchers" class="form-grid">
+    <div class="campo"><label for="ln-nome">Nome do Launcher</label>
+      <input id="ln-nome" type="text" name="nome" placeholder="ex.: Hormozi YouTube + TikTok" required></div>
+    <div class="campo"><label for="ln-nicho">Nicho</label>
+      <select id="ln-nicho" name="nicho">{% for n in nichos %}<option>{{ n.nome }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="ln-leg">Legenda</label>
+      <select id="ln-leg" name="legenda_preset">
+        <option value="papo_de_dono">Papo de Dono</option>
+        <option value="hormozi">Hormozi Impacto</option>
+        <option value="caixa_destaque">Tarja na Palavra</option>
+        <option value="neon">Neon Ciano</option>
+        <option value="minimalista">Minimalista Clean</option>
+        <option value="alto_contraste">Alto Contraste</option>
+        <option value="padrao">Clássico AutoClips</option>
+      </select>
+    </div>
+    <div class="campo"><label for="ln-lay">Layout</label>
+      <select id="ln-lay" name="layout">
+        <option value="auto">Automático</option>
+        <option value="rosto">Seguir rosto</option>
+        <option value="dividida">Tela dividida</option>
+        <option value="split_fundo">Split + vídeo de fundo</option>
+        <option value="desfocado">Fundo desfocado</option>
+      </select>
+    </div>
+    <div class="largo row">
+      <label class="check"><input type="checkbox" name="plataformas" value="youtube" checked><span>YouTube</span></label>
+      <label class="check"><input type="checkbox" name="plataformas" value="tiktok" checked><span>TikTok</span></label>
+      <span class="sp"></span>
+      <button class="btn">Salvar Launcher</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

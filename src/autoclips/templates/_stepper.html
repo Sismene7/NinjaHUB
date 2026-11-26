@@ -1,0 +1,13 @@
+<nav class="flow-stepper" aria-label="Fluxo principal">
+  <a href="/cortar" class="flow-step {{ 'on' if secao == '/cortar' }}" {% if secao == '/cortar' %}aria-current="step"{% endif %}>
+    <span class="step-num">1</span><span>Cortar</span>
+  </a>
+  <a href="/" class="flow-step {{ 'on' if secao == '/' }}" {% if secao == '/' %}aria-current="step"{% endif %}>
+    <span class="step-num">2</span><span>Revisar</span>
+    {% if contagem.revisar %}<span class="step-n">{{ contagem.revisar }}</span>{% endif %}
+  </a>
+  <a href="/postar" class="flow-step {{ 'on' if secao == '/postar' }}" {% if secao == '/postar' %}aria-current="step"{% endif %}>
+    <span class="step-num">3</span><span>Postar</span>
+    {% if contagem.postar_menu %}<span class="step-n">{{ contagem.postar_menu }}</span>{% endif %}
+  </a>
+</nav>

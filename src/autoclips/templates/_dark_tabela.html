@@ -1,0 +1,18 @@
+<div class="linhas">
+  {% for v in todos %}
+  {% set st = dark_status.get(v.status, (v.status, '')) %}
+  <div class="linha">
+    <div class="tx"><b>#{{ v.id }} · {{ v.titulo or v.tema }}</b>
+      <div class="meta"><span>{{ v.canal }}</span><span>{{ (v.criado_em or '')[:16]|replace('T', ' ') }}</span>
+        {% if v.duracao %}<span>{{ v.duracao|duracao }}</span>{% endif %}
+        {% if v.erro %}<span class="mut">{{ v.erro[:140] }}</span>{% endif %}</div></div>
+    <div class="lado-dir row">
+      <span class="pill {{ st[1] }}">{{ st[0] }}</span>
+      {% if v.status == 'erro' %}<button class="btn peq" hx-post="/dark/{{ v.id }}/tentar">{{ icone('refazer') }}Tentar de novo</button>{% endif %}
+      {% if v.status in ['revisar_roteiro', 'revisar', 'erro', 'aprovado', 'publicado', 'rejeitado'] and v.roteiro %}
+      <a class="btn peq" href="/dark/{{ v.id }}">{{ icone('texto') }}Roteiro</a>{% endif %}
+      {% if v.status in ['revisar', 'aprovado'] %}<a class="btn peq" href="/dark/revisar#v{{ v.id }}">{{ icone('play') }}Vídeo</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>

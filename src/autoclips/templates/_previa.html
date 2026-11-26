@@ -1,0 +1,35 @@
+{# Exatamente o que vai para cada plataforma (crédito, capítulos e hashtags incluídos). #}
+<div class="previa">
+  <div>
+    <div class="pv-cab"><b>Título</b>
+      <span class="cont-fixo {{ 'over' if t.titulo|length > 100 }} mut">{{ t.titulo|length }}/100</span>
+      <button type="button" class="mini" data-copiar="#pvt-{{ c.id }}">Copiar</button></div>
+    <div class="pv-txt" id="pvt-{{ c.id }}">{{ t.titulo }}</div>
+  </div>
+  {% if 'youtube' in c.plats %}
+  <div>
+    <div class="pv-cab"><b>Descrição no YouTube</b>
+      <span class="mut">{{ t.descricao_youtube|length }}/5000</span>
+      <button type="button" class="mini" data-copiar="#pvd-{{ c.id }}">Copiar</button></div>
+    <pre class="pv-txt" id="pvd-{{ c.id }}">{{ t.descricao_youtube }}</pre>
+  </div>
+  {% endif %}
+  {% if 'tiktok' in c.plats %}
+  <div>
+    <div class="pv-cab"><b>Legenda no TikTok</b>
+      <span class="mut">{{ t.legenda_tiktok|length }}/2200</span>
+      <button type="button" class="mini" data-copiar="#pvk-{{ c.id }}">Copiar</button></div>
+    <pre class="pv-txt" id="pvk-{{ c.id }}">{{ t.legenda_tiktok }}</pre>
+  </div>
+  {% endif %}
+  {% if t.comentario_fixado %}
+  <div>
+    <div class="pv-cab"><b>Comentário fixado</b>
+      <button type="button" class="mini" data-copiar="#pvc-{{ c.id }}">Copiar</button></div>
+    <pre class="pv-txt" id="pvc-{{ c.id }}">{{ t.comentario_fixado }}</pre>
+  </div>
+  {% endif %}
+  {% if not c.plats %}<p class="note warn">Nenhuma plataforma marcada.</p>{% endif %}
+  <p class="mut peq" style="margin:0">A prévia se atualiza sozinha quando você muda os textos. Os modelos dos textos
+  ficam no config.yaml (<code>publicacao.modelos</code>).</p>
+</div>

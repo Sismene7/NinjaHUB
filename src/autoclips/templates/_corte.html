@@ -1,0 +1,321 @@
+{# Um corte. A aparência muda conforme o status: em revisão (cartão completo), refazendo,
+   com erro ou já decidido (linha com "Desfazer").
+   No cartão de revisão ficam à vista só o gancho, o título e a legenda; o resto abre em "Descrição, hashtags…". #}
+{% set c = corte %}
+{% set horiz = c.formato != 'curto' %}
+{% if c.status == 'revisar' %}
+<form class="corte {{ c.formato }} {{ 'horiz' if horiz }}" id="corte-{{ c.id }}" data-corte="{{ c.id }}" method="post" action="/corte/{{ c.id }}"
+      hx-post="/corte/{{ c.id }}" hx-target="this" hx-swap="outerHTML" hx-disinherit="*">
+  <input type="hidden" name="plat_presente" value="1">
+  <div class="midia">
+    {% if c.video_url and c.tem_arquivo %}
+    <video controls preload="metadata" playsinline data-hover-video {% if c.thumb_url %}poster="{{ c.thumb_url }}"{% endif %} src="{{ c.video_url }}"></video>
+    <div class="player">
+      <button type="button" class="mini" data-video="inicio" title="Voltar ao início (I)">⏮ Início</button>
+      <button type="button" class="mini" data-video="fim" title="Ver os últimos 8 segundos (F)">Final ⏭</button>
+      <span class="sp"></span>
+      <button type="button" class="mini on" data-vel="1" title="Velocidade normal (1)">1×</button>
+      <button type="button" class="mini" data-vel="1.5" title="Velocidade 1,5× (2)">1,5×</button>
+      <button type="button" class="mini" data-vel="2" title="Velocidade 2× (3)">2×</button>
+    </div>
+    {% else %}
+    <div class="sem-video" data-hsl-hash="{{ c.titulo_youtube or c.gancho or c.id }}">Este corte está sem vídeo.<br>Use ⋯ → “Refazer o vídeo” ou rejeite.</div>
+    {% endif %}
+  </div>
+
+  <div class="conteudo">
+    <div class="c-cab">
+      <div class="nota {{ 'alta' if (c.nota or 0) >= 9 }}" title="Nota da IA para o potencial do vídeo (0 a 10)"><b>{{ c.nota|int }}</b><small>de 10</small></div>
+      <div class="c-meta">
+        <div class="c-tipo">
+          {{ icone('horizontal' if horiz else 'vertical', 'p') }}
+          <span>{{ {'longo': 'Longo', 'compilado': 'Compilado · ' ~ c.partes_l|length ~ ' capítulos'}.get(c.formato, 'Curto') }} · {{ c.dur|duracao }}
+          {%- if c.analise_d.layout %} · {{ {'rosto': 'segue o rosto', 'desfocado': 'fundo desfocado', 'original': 'quadro original', 'vertical': 'vídeo vertical', 'dividida': 'tela dividida', 'split_fundo': 'tela dividida + fundo'}.get(c.analise_d.layout, c.analise_d.layout) }}{% endif %}</span>
+          <span class="sp"></span>
+          <a href="{{ c.link_trecho }}" target="_blank" rel="noopener" title="Abre o episódio no YouTube neste ponto">no episódio {{ icone('externo', 'p') }}</a>
+        </div>
+        <p class="motivo" title="Por que a IA escolheu este trecho">{{ c.motivo }}</p>
+      </div>
+    </div>
+    {% if c.notas_d %}
+    <div class="rubrica" title="Notas da IA de 0 a 10. Gancho ou “se entende sozinho” abaixo de 6 descartam o corte.">
+      {% for chave, nome in [('gancho', 'Gancho'), ('autonomia', 'Se entende sozinho'), ('valor', 'Valor'), ('fechamento', 'Final')] %}
+      {% set v = c.notas_d.get(chave) %}
+      {% if v is not none %}<div class="rub {{ 'baixa' if v < 6 }}"><span>{{ nome }} <b>{{ v }}</b></span><i style="--v: {{ (v * 10)|round|int }}%"></i></div>{% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% set tem_riscos = c.riscos and c.riscos|lower|trim not in ['nenhum', 'nenhum.', '-', ''] %}
+    {% if erro or tem_riscos or (c.arquivo and not c.tem_arquivo) or c.analise_d.get('alertas') or c.partes_l|length > 1 %}
+    <div class="avisos">
+      {% if erro %}<div class="note bad" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+      {% if tem_riscos %}<div class="note warn">{{ icone('alerta') }}<span><b>Risco:</b> {{ c.riscos }}</span></div>{% endif %}
+      {% if c.arquivo and not c.tem_arquivo %}<div class="note warn">{{ icone('alerta') }}<span>O vídeo deste corte não está mais no computador. Use ⋯ → “Refazer o vídeo” ou rejeite.</span></div>{% endif %}
+      {% for a in c.analise_d.get('alertas', []) %}<div class="note warn">{{ icone('alerta') }}<span>{{ a }}</span></div>{% endfor %}
+      {% if c.partes_l|length > 1 %}
+      <details class="caps"><summary>{{ icone('texto', 'p') }}{{ c.partes_l|length }} partes <span class="dica">viram capítulos no YouTube</span></summary>
+        <ol class="partes">{% for p in c.partes_l %}<li>{{ p.titulo }} <span class="mut">({{ p.inicio|tempo }} no episódio, {{ (p.fim - p.inicio)|duracao }})</span></li>{% endfor %}</ol>
+      </details>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% set tem_minis = horiz and (c.minis or c.mini_estilo) %}
+    <div class="abas" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-aba="textos">{{ icone('texto') }}Textos</button>
+      {% if tem_minis %}<button type="button" role="tab" aria-selected="false" data-aba="miniatura">{{ icone('imagem') }}Miniatura</button>{% endif %}
+      <button type="button" role="tab" aria-selected="false" data-aba="transcricao" hx-get="/corte/{{ c.id }}/transcricao"
+              hx-target="#tr-{{ c.id }}" hx-swap="innerHTML" hx-trigger="click once" title="A fala do trecho; dá para mudar onde o corte começa e termina">{{ icone('ajustes') }}Transcrição</button>
+      <button type="button" role="tab" aria-selected="false" data-aba="estilo" title="Trocar preset de legenda, layout ou dublar o vídeo">{{ icone('vertical') }}Estilo & Idiomas</button>
+      <button type="button" role="tab" aria-selected="false" data-aba="previa" hx-get="/corte/{{ c.id }}/previa"
+              hx-target="#pv-{{ c.id }}" hx-swap="innerHTML" hx-trigger="click once" title="Exatamente o que vai para cada plataforma">{{ icone('revisar') }}Prévia</button>
+    </div>
+
+    <div class="painel" data-painel="textos" hx-post="/corte/{{ c.id }}/salvar" hx-trigger="change" hx-include="closest form" hx-swap="none">
+      <div class="campo gancho">
+        <label for="g{{ c.id }}">{{ 'Gancho na tela' if c.formato == 'curto' else 'Título na tela' }} <span class="dica">aparece nos primeiros segundos</span></label>
+        <input type="text" id="g{{ c.id }}" name="gancho" value="{{ c.gancho or '' }}" data-gancho data-renderizado="{{ c.gancho_renderizado }}" data-palavras="8" autocomplete="off"><span class="cont"></span>
+        {% if c.alt_ganchos %}<div class="opcoes"><span class="mut">{{ icone('ia') }}Outros da IA:</span>
+          {% for g in c.alt_ganchos %}<button type="button" class="opcao" data-usar="#g{{ c.id }}" data-valor="{{ g }}" title="Usar este gancho (o vídeo precisa ser refeito)">{{ g }}</button>{% endfor %}</div>{% endif %}
+      </div>
+      <div class="note warn gancho-aviso" {% if not c.gancho_mudou %}hidden{% endif %}>{{ icone('alerta') }}
+        <span>O vídeo ainda mostra o gancho antigo. Refaça o vídeo para poder aprovar.</span>
+        <button class="btn peq escuro" name="acao" value="refazer">{{ icone('refazer') }}Refazer vídeo</button></div>
+      {% if not horiz and c.cartoes_l %}
+      <div class="campo">
+        <input type="hidden" name="cartoes_presente" value="1">
+        <label>Cartões de número <span class="dica">aparecem no alto quando o número é dito · vazio = tira o cartão · mudar exige refazer o vídeo</span></label>
+        {% for cart in c.cartoes_l %}
+        <input type="text" name="cartao_{{ loop.index0 }}" value="{{ cart.texto }}" maxlength="60" autocomplete="off"
+               aria-label="Cartão {{ loop.index }} ({{ cart.o|tempo }} no episódio)" title="Dito em {{ cart.o|tempo }} no episódio">
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if horiz %}
+      <div class="campo">
+        <label for="q{{ c.id }}">Quem fala <span class="dica">tarja com o nome no vídeo · vazio = sem tarja · mudar exige refazer o vídeo</span></label>
+        <input type="text" id="q{{ c.id }}" name="quem_fala" value="{{ c.quem_fala or '' }}" maxlength="60" autocomplete="off">
+      </div>
+      {% endif %}
+      <div class="campo">
+        <label for="t{{ c.id }}">Título do YouTube</label>
+        <input type="text" id="t{{ c.id }}" name="titulo_youtube" value="{{ c.titulo_youtube or '' }}" maxlength="100" data-max="100" autocomplete="off"><span class="cont"></span>
+        {% if c.alt_titulos %}<div class="opcoes"><span class="mut">{{ icone('ia') }}Outros da IA:</span>
+          {% for t in c.alt_titulos %}<button type="button" class="opcao" data-usar="#t{{ c.id }}" data-valor="{{ t }}" title="Usar este título">{{ t }}</button>{% endfor %}</div>{% endif %}
+      </div>
+      {% macro legenda() -%}
+      <div class="campo">
+        <label for="k{{ c.id }}">Legenda do TikTok</label>
+        <textarea id="k{{ c.id }}" name="legenda_tiktok" rows="2" data-max="{{ c.max_legenda }}">{{ c.legenda_tiktok or '' }}</textarea><span class="cont"></span>
+      </div>
+      {%- endmacro %}
+      {% if not horiz %}{{ legenda() }}{% endif %}
+      <details class="mais-textos">
+        <summary>{{ icone('texto') }}Descrição, hashtags e comentário fixado<span class="dica">a IA já preencheu</span>{{ icone('seta-baixo', 'p') }}</summary>
+        <div class="mais-corpo">
+          {% if horiz %}{{ legenda() }}{% endif %}
+          <div class="campo">
+            <label for="d{{ c.id }}">Descrição <span class="dica">o crédito do podcast entra no topo sozinho</span></label>
+            <textarea id="d{{ c.id }}" name="descricao" rows="3" data-max="{{ c.max_descricao }}">{{ c.descricao or '' }}</textarea><span class="cont"></span>
+          </div>
+          <div class="campo">
+            <label for="h{{ c.id }}">Hashtags <span class="dica">as do nicho entram sozinhas</span></label>
+            <input type="text" id="h{{ c.id }}" name="hashtags" value="{{ c.hashtags_txt }}" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="cp{{ c.id }}">Comentário fixado: pergunta <span class="dica">vazio = usa a pergunta da legenda</span></label>
+            <input type="text" id="cp{{ c.id }}" name="comentario_pergunta" value="{{ c.coment_d.get('pergunta', '') }}" maxlength="140" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="co{{ c.id }}">Comentário fixado: opções <span class="dica">uma por linha, até 3; a pessoa responde com o número</span></label>
+            <textarea id="co{{ c.id }}" name="comentario_opcoes" rows="3">{{ c.coment_d.get('opcoes', [])|join('\n') }}</textarea>
+          </div>
+        </div>
+      </details>
+      {% if c.produto_d %}
+      <div class="campo produto-citado" style="display:flex;gap:10px;align-items:center">
+        {% if c.produto_d.imagem %}<img src="{{ c.produto_d.imagem }}" alt="" width="44" height="44" style="object-fit:contain;background:#fff;border-radius:8px">{% endif %}
+        <span style="min-width:0">{{ icone('sacola', 'p') }} <b>Produto citado:</b> {{ c.produto_d.titulo.split(':')[0] }}
+          <span class="dica">vai na descrição e no comentário fixado</span><br>
+          {% if c.produto_dlc %}<a href="/produtos/produto/{{ c.produto_d.id }}">ver no Garimpo</a> · {% endif %}<a href="{{ c.produto_d.link }}" target="_blank" rel="noopener">link {{ icone('externo', 'p') }}</a></span>
+      </div>
+      {% endif %}
+    </div>
+    {% if tem_minis %}
+    <div class="painel" data-painel="miniatura" hidden hx-post="/corte/{{ c.id }}/salvar" hx-trigger="change" hx-include="closest form" hx-swap="none">
+      {% include "_miniaturas.html" %}
+    </div>
+    {% endif %}
+    <div class="painel" data-painel="transcricao" hidden><div id="tr-{{ c.id }}" class="carregando">Carregando a transcrição…</div></div>
+    {% set ed_c = c.analise_d.get('edicao', {}) %}
+    <div class="painel estilo-corte" data-painel="estilo" hidden>
+      <div class="form-grid">
+        <div class="campo"><label for="lp{{ c.id }}">Preset de legenda</label>
+          <select id="lp{{ c.id }}" name="legenda_preset">
+            <option value="" {{ 'selected' if not ed_c.get('legenda_preset') }}>Padrão do canal</option>
+            <option value="padrao" {{ 'selected' if ed_c.get('legenda_preset') == 'padrao' }}>Clássico AutoClips</option>
+            <option value="papo_de_dono" {{ 'selected' if ed_c.get('legenda_preset') == 'papo_de_dono' }}>Papo de Dono</option>
+            <option value="hormozi" {{ 'selected' if ed_c.get('legenda_preset') == 'hormozi' }}>Hormozi Impacto</option>
+            <option value="caixa_destaque" {{ 'selected' if ed_c.get('legenda_preset') == 'caixa_destaque' }}>Tarja na Palavra</option>
+            <option value="neon" {{ 'selected' if ed_c.get('legenda_preset') == 'neon' }}>Neon Ciano</option>
+            <option value="minimalista" {{ 'selected' if ed_c.get('legenda_preset') == 'minimalista' }}>Minimalista Clean</option>
+            <option value="alto_contraste" {{ 'selected' if ed_c.get('legenda_preset') == 'alto_contraste' }}>Alto Contraste</option>
+          </select>
+        </div>
+        <div class="campo"><label for="ly{{ c.id }}">Layout (9:16)</label>
+          <select id="ly{{ c.id }}" name="layout">
+            <option value="" {{ 'selected' if not ed_c.get('layout') }}>Padrão do canal</option>
+            <option value="auto" {{ 'selected' if ed_c.get('layout') == 'auto' }}>Automático</option>
+            <option value="rosto" {{ 'selected' if ed_c.get('layout') == 'rosto' }}>Seguir rosto</option>
+            <option value="dividida" {{ 'selected' if ed_c.get('layout') == 'dividida' }}>Tela dividida (2 pessoas)</option>
+            <option value="split_fundo" {{ 'selected' if ed_c.get('layout') == 'split_fundo' }}>Tela dividida + vídeo de fundo</option>
+            <option value="desfocado" {{ 'selected' if ed_c.get('layout') == 'desfocado' }}>Fundo desfocado</option>
+          </select>
+        </div>
+      </div>
+      <div class="legenda-preview" data-preview-legenda aria-hidden="true"></div>
+      <div class="row">
+        <button type="button" class="btn peq escuro" hx-post="/corte/{{ c.id }}/estilo"
+                hx-include="closest .estilo-corte" hx-target="#corte-{{ c.id }}" hx-swap="outerHTML"
+                hx-disabled-elt="this">
+          {{ icone('refazer') }}Aplicar estilo e refazer vídeo
+        </button>
+      </div>
+      <div style="border-top:1px solid var(--line2);padding-top:12px;display:grid;gap:8px">
+        <span class="peq"><b>Dublagem automática</b> <span class="mut">· traduz áudio + queima legenda + salva .srt</span></span>
+        <div class="row">
+          <button type="button" class="btn peq" hx-post="/corte/{{ c.id }}/dublar" hx-vals='{"idioma": "en"}' hx-target="#corte-{{ c.id }}" hx-swap="outerHTML" hx-disabled-elt="this">{{ icone('ia') }}Dublar em Inglês (EN)</button>
+          <button type="button" class="btn peq" hx-post="/corte/{{ c.id }}/dublar" hx-vals='{"idioma": "es"}' hx-target="#corte-{{ c.id }}" hx-swap="outerHTML" hx-disabled-elt="this">{{ icone('ia') }}Dublar em Espanhol (ES)</button>
+        </div>
+      </div>
+    </div>
+    <div class="painel" data-painel="previa" hidden>
+      <div id="pv-{{ c.id }}" class="carregando" hx-get="/corte/{{ c.id }}/previa" hx-trigger="previa-{{ c.id }} from:body"
+           hx-target="this" hx-swap="innerHTML">Carregando…</div>
+    </div>
+
+    <div class="destinos" hx-post="/corte/{{ c.id }}/salvar" hx-trigger="change" hx-include="closest form" hx-swap="none">
+      <span class="mut">Vai para</span>
+      {% for plat in ['youtube', 'tiktok'] %}
+      {% set conta = c.contas[plat] %}
+      {% set nome = ('YouTube' if horiz else 'YouTube Shorts') if plat == 'youtube' else 'TikTok' %}
+      <label class="destino" title="{{ conta.aviso or ('Conta ' ~ conta.conta) }}"><input type="checkbox" name="plat" value="{{ plat }}" data-nome="{{ nome }}" {{ 'checked' if plat in c.plats }}>
+        <b>{{ nome }}</b>
+        {% if conta.aviso %}<span class="pill warn">não conectado</span>
+        {% else %}<span class="mut">{{ {'manual': 'você posta', 'rascunho': 'vai como rascunho', 'direto': 'posta sozinho', 'api': 'posta sozinho'}.get(conta.modo, conta.modo) }}</span>{% endif %}</label>
+      {% endfor %}
+    </div>
+
+    <div class="c-acoes">
+      <button class="btn pri aprovar" name="acao" value="aprovar" data-aprovar {{ 'disabled' if c.gancho_mudou }} title="Agenda na próxima vaga do canal (A)">
+        {{ icone('check') }}Aprovar <small class="vaga" data-chave="{{ c.nicho }}-{{ c.formato }}">{{ c.vaga|quando }}</small><kbd class="so-teclado kbd-hint">A</kbd></button>
+      <details class="pop rejeitar">
+        <summary class="btn perigo" title="Rejeitar (R): o vídeo é apagado do computador">{{ icone('x') }}Rejeitar <kbd class="so-teclado kbd-hint">R</kbd></summary>
+        <div class="pop-menu">
+          <div class="tit">Por quê? A IA aprende com isso.</div>
+          {% for chave, nome in motivos.items() %}
+          <button name="acao" value="rejeitar:{{ chave }}">{{ nome|capitalize }}<kbd>{{ loop.index }}</kbd></button>
+          {% endfor %}
+          <hr><button name="acao" value="rejeitar" class="mut">Rejeitar sem dizer o motivo</button>
+        </div>
+      </details>
+      <details class="pop mais">
+        <summary class="btn so-ic" title="Mais ações" aria-label="Mais ações">{{ icone('mais') }}</summary>
+        <div class="pop-menu dir">
+          <button name="acao" value="agora" data-aprovar data-confirmar {{ 'disabled' if c.gancho_mudou }}>{{ icone('postar') }}<span>Postar agora<small>sem esperar a vaga do canal</small></span></button>
+          <button name="acao" value="refazer">{{ icone('refazer') }}<span>Refazer o vídeo<small>com o gancho e o trecho de agora</small></span></button>
+          <button type="button" hx-post="/corte/{{ c.id }}/dublar" hx-vals='{"idioma": "en"}' hx-target="#corte-{{ c.id }}" hx-swap="outerHTML" hx-disabled-elt="this">{{ icone('ia') }}<span>Dublar em Inglês (EN)<small>gera versão traduzida e legendada</small></span></button>
+          <button type="button" hx-post="/corte/{{ c.id }}/dublar" hx-vals='{"idioma": "es"}' hx-target="#corte-{{ c.id }}" hx-swap="outerHTML" hx-disabled-elt="this">{{ icone('ia') }}<span>Dublar em Espanhol (ES)<small>gera versão traduzida e legendada</small></span></button>
+          <button name="acao" value="postado" data-confirmar="Marcar como já postado e apagar o vídeo do computador? Não dá para desfazer.">{{ icone('check') }}<span>Já postei à mão<small>vira publicado e o vídeo sai do computador</small></span></button>
+        </div>
+      </details>
+      <span class="salvo" aria-live="polite"></span>
+    </div>
+    {% set dubs = c.analise_d.get('dublagens') %}
+    {% if dubs %}
+    <div class="row peq" style="flex-wrap:wrap">
+      <span class="mut">Versões dubladas:</span>
+      {% for lg, dv in dubs.items() %}
+      <a class="pill ok" href="/corte/{{ c.id }}/dublado/{{ lg }}" target="_blank" rel="noopener" title="{{ dv.titulo }}">{{ icone('play', 'p') }} {{ lg|upper }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</form>
+
+{% elif c.status in ['refazer', 'cortando'] %}
+{% set an = c.andamento or {} %}
+<div class="corte-linha espera {{ 'horiz' if horiz }}" id="corte-{{ c.id }}" data-corte="{{ c.id }}"
+     hx-get="/corte/{{ c.id }}" hx-trigger="every {{ '3s' if c.status == 'cortando' else '8s' }}" hx-swap="outerHTML">
+  {% if c.thumb_url %}<img src="{{ c.thumb_url }}" alt="">{% else %}<span class="giro" aria-hidden="true"></span>{% endif %}
+  <div class="txt">
+    <b>{{ c.titulo_youtube }}</b>
+    {% if c.status == 'cortando' and an.etapa %}
+      {% set pct = ((an.geral or 0) * 100)|round|int %}
+      <span class="refazendo-linha"><span class="giro p" aria-hidden="true"></span>
+        <span>Refazendo: <b>{{ an.etapa }}</b>{% if an.frac is not none %} · {{ (an.frac * 100)|round|int }}%{% endif %}</span>
+        <span class="sp"></span><span class="mut peq">{{ pct }}% · {{ an.decorrido_s|duracao if an.decorrido_s is not none else '' }}</span></span>
+      <span class="refazendo-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}"
+            aria-label="Andamento do refazer"><span style="width:{{ pct }}%"></span></span>
+    {% else %}
+    <span class="mut peq">
+      {%- if c.status == 'cortando' %}Editando o vídeo agora…
+      {%- elif rodando %}Na fila para refazer{% if an.fila and an.fila > 1 %} ({{ an.fila }}º){% endif %}: começa depois do episódio que está sendo cortado.
+      {%- elif an.fila and an.fila > 1 %}Na fila para refazer: {{ an.fila }}º da fila, começa quando {{ 'o da frente terminar' if an.fila == 2 else 'os ' ~ (an.fila - 1) ~ ' da frente terminarem' }}.
+      {%- else %}Na fila para refazer: começa em instantes.{% endif %}</span>
+    {% endif %}
+  </div>
+  {% if c.status == 'refazer' %}
+  <form method="post" action="/corte/{{ c.id }}/desfazer" hx-post="/corte/{{ c.id }}/desfazer" hx-target="#corte-{{ c.id }}" hx-swap="outerHTML">
+    <button class="btn peq">Cancelar</button>
+  </form>
+  {% endif %}
+</div>
+
+{% elif c.status == 'erro' %}
+<div class="corte-linha problema {{ 'horiz' if horiz }}" id="corte-{{ c.id }}" data-corte="{{ c.id }}">
+  {% if c.thumb_url %}<img src="{{ c.thumb_url }}" alt="">{% else %}<div class="mini-thumb"></div>{% endif %}
+  <div class="txt">
+    <b>{{ c.titulo_youtube }}</b>
+    <span class="mut peq">{{ c.podcast }} · {{ c.ep_titulo }}</span>
+    <span class="estado">{{ icone('alerta') }}Erro na edição: {{ c.erro or 'desconhecido' }}</span>
+  </div>
+  <form method="post" action="/corte/{{ c.id }}/tentar" hx-post="/corte/{{ c.id }}/tentar" hx-target="#corte-{{ c.id }}" hx-swap="outerHTML">
+    <button class="btn peq pri">{{ icone('refazer') }}Tentar de novo</button>
+  </form>
+  <form method="post" action="/corte/{{ c.id }}/descartar" hx-post="/corte/{{ c.id }}/descartar" hx-target="#corte-{{ c.id }}" hx-swap="outerHTML">
+    <button class="btn peq perigo">Descartar</button>
+  </form>
+</div>
+
+{% else %}
+<div class="corte-linha decidido {{ c.status }} {{ 'horiz' if horiz }}" id="corte-{{ c.id }}" data-corte="{{ c.id }}">
+  {% if c.thumb_url %}<img src="{{ c.thumb_url }}" alt="">{% else %}<div class="mini-thumb"></div>{% endif %}
+  <div class="txt">
+    <b>{{ c.titulo_youtube }}</b>
+    <span class="estado">
+      {%- if c.status == 'aprovado' %}{{ icone('check') }}Aprovado · {% if c.agendado_para and c.agendado_para <= agora %}publicando em instantes{% else %}agendado para {{ c.agendado_para|quando }}{% endif %}
+      {%- elif c.status == 'publicando' %}{{ icone('postar') }}Publicando agora…
+      {%- elif c.status == 'publicado' %}{{ icone('check') }}Publicado
+      {%- elif c.status == 'falhou' %}{{ icone('alerta') }}A publicação falhou · <a href="/postar">ver em Postar</a>
+      {%- elif c.status == 'rejeitado' %}{{ icone('x') }}Rejeitado{% if c.decidido_em %} {{ c.decidido_em|ha_quanto }}{% endif %}{% if not c.arquivo %} · vídeo apagado{% endif %}
+      {%- endif %}</span>
+    {% if c.status == 'rejeitado' and motivos %}
+    <form class="motivos" method="post" action="/corte/{{ c.id }}/motivo" hx-post="/corte/{{ c.id }}/motivo" hx-target="#corte-{{ c.id }}" hx-swap="outerHTML">
+      <span class="mut peq">{{ 'Motivo:' if c.motivo_rejeicao else 'Por quê? (a IA aprende com isso)' }}</span>
+      {% for chave, nome in motivos.items() %}<button class="opcao {{ 'on' if c.motivo_rejeicao == chave }}" name="motivo" value="{{ chave }}">{{ nome }}</button>{% endfor %}
+    </form>
+    {% endif %}
+  </div>
+  {% if c.status == 'aprovado' %}
+  <form method="post" action="/corte/{{ c.id }}/desfazer" hx-post="/corte/{{ c.id }}/desfazer" hx-target="#corte-{{ c.id }}" hx-swap="outerHTML">
+    <button class="btn peq">Desfazer</button>
+  </form>
+  {% elif c.status == 'rejeitado' %}
+  <form method="post" action="/corte/{{ c.id }}/revisar" hx-post="/corte/{{ c.id }}/revisar" hx-target="#corte-{{ c.id }}" hx-swap="outerHTML">
+    <button class="btn peq">{{ 'Voltar para revisão' if lista == 'rejeitados' else 'Desfazer' }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}

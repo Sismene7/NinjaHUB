@@ -1,0 +1,33 @@
+{# Criar ou editar um nicho (grava no config.yaml mantendo os comentários). #}
+{% set fid = form.nome if not form.novo else 'novo' %}
+<form class="nicho-form" id="nicho-form-{{ fid }}" method="post" action="/nichos/salvar"
+      hx-post="/nichos/salvar" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
+  <input type="hidden" name="novo" value="{{ '1' if form.novo else '0' }}">
+  {% if form.erro %}<div class="note bad" role="alert">{{ icone('alerta') }}<span>{{ form.erro }}</span></div>{% endif %}
+  {% if form.sugerido %}<div class="note info">{{ icone('ia') }}<span>A IA sugeriu as buscas e hashtags abaixo. Ajuste se quiser e salve.</span></div>{% endif %}
+  <div class="form-grid">
+    <div class="campo"><label for="nf-nome-{{ fid }}">Nome do nicho <span class="dica">sem espaços, ex.: financas</span></label>
+      <input type="text" id="nf-nome-{{ fid }}" name="nome" value="{{ form.nome }}" {{ 'readonly' if not form.novo }} required pattern="[a-z][a-z0-9_]{1,30}" autocomplete="off"></div>
+    <div class="campo"><span class="rotulo">Formatos</span>
+      <div class="row">
+        <label class="check"><input type="checkbox" name="formatos" value="curto" {{ 'checked' if 'curto' in form.formatos }}> curtos (vertical)</label>
+        <label class="check"><input type="checkbox" name="formatos" value="longo" {{ 'checked' if 'longo' in form.formatos }}> longos (horizontal)</label>
+      </div></div>
+    <div class="campo largo"><label for="nf-desc-{{ fid }}">Descrição <span class="dica">o tema do canal; a IA usa para escolher os cortes</span></label>
+      <textarea id="nf-desc-{{ fid }}" name="descricao" rows="2" required>{{ form.descricao }}</textarea></div>
+    <div class="campo largo"><label for="nf-buscas-{{ fid }}">Buscas no YouTube <span class="dica">uma por linha</span></label>
+      <textarea id="nf-buscas-{{ fid }}" name="buscas" rows="4">{{ form.buscas }}</textarea></div>
+    <div class="campo largo"><label for="nf-hash-{{ fid }}">Hashtags <span class="dica">separadas por espaço</span></label>
+      <input type="text" id="nf-hash-{{ fid }}" name="hashtags" value="{{ form.hashtags }}" autocomplete="off"></div>
+    <div class="campo"><label for="nf-yt-{{ fid }}">Conta do YouTube <span class="dica">nome do login</span></label>
+      <input type="text" id="nf-yt-{{ fid }}" name="conta_youtube" value="{{ form.conta_youtube }}" placeholder="igual ao nome do nicho" autocomplete="off"></div>
+    <div class="campo"><label for="nf-tt-{{ fid }}">Conta do TikTok</label>
+      <input type="text" id="nf-tt-{{ fid }}" name="conta_tiktok" value="{{ form.conta_tiktok }}" placeholder="igual ao nome do nicho" autocomplete="off"></div>
+    <div class="largo row">
+      <button class="btn pri"><span class="rotulo-bt">{{ 'Criar nicho' if form.novo else 'Salvar' }}</span><span class="ind">Salvando…</span></button>
+      <button type="button" class="btn" hx-post="/nichos/sugerir" hx-include="closest form" hx-target="closest form" hx-swap="outerHTML"
+              hx-disabled-elt="this" title="A IA propõe buscas e hashtags a partir da descrição">
+        {{ icone('ia') }}<span class="rotulo-bt">Sugerir buscas e hashtags com a IA</span><span class="ind">Pensando…</span></button>
+    </div>
+  </div>
+</form>

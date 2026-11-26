@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Ao vivo · Cortar · AutoClips{% endblock %}
+{% block cab %}<h1>Cortar</h1>{% endblock %}
+{% block conteudo %}
+{% include "_stepper.html" %}
+
+<section class="cartao secao" id="lives-box">
+  <div class="row">
+    <div>
+      <h2>Monitor de lives <span class="mut peq" style="font-weight:500">· YouTube, Twitch e Kick</span></h2>
+      <p class="mut peq">Capture blocos de 5 minutos e corte momentos virais enquanto a transmissão ainda está no ar.</p>
+    </div>
+    <span class="sp"></span>
+    <button type="button" class="btn peq" hx-get="/lives/painel" hx-target="#lives-resultado" hx-swap="innerHTML" hx-disabled-elt="this">
+      {{ icone('busca') }}Verificar acompanhados ao vivo
+    </button>
+  </div>
+  <form method="post" action="/lives/capturar" hx-post="/lives/capturar" hx-target="#lives-resultado" hx-swap="innerHTML" hx-disabled-elt="find button" class="link-linha">
+    <input type="url" name="url" placeholder="https://www.twitch.tv/canal · https://kick.com/canal · ou YouTube Live" required>
+    {% if nichos|length > 1 %}
+    <select name="nicho" aria-label="Nicho">{{ '' }}{% for n in nichos %}<option>{{ n }}</option>{% endfor %}</select>
+    {% else %}<input type="hidden" name="nicho" value="{{ nichos[0] if nichos else '' }}">{% endif %}
+    <select name="modo" aria-label="Modo de captura">
+      <option value="continuo">Monitorar contínuo</option>
+      <option value="bloco">Só 1 bloco (5 min)</option>
+    </select>
+    <button class="btn pri">{{ icone('play') }}Vigiar live</button>
+  </form>
+  <div id="lives-resultado">{% include "_lives_painel.html" %}</div>
+</section>
+{% endblock %}

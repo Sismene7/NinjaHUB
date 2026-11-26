@@ -1,0 +1,20 @@
+# Achadinhos de casa/cozinha: subcategorias com produto útil e barato (não eletrodoméstico de marca).
+# Ache outras com: uv run garimpo categorias kitchen   |   uv run garimpo categorias --buscar organiza
+nome: achadinhos-casa
+palavras: []
+categorias:
+  amazon:
+    - kitchen/17124745011          # Organizadores e Armazenamento
+    - kitchen/17124742011          # Porta-Temperos
+    - kitchen/17124743011          # Armazenamento de Alimentos
+    - kitchen/17124724011          # Utensílios Domésticos
+fontes: [amazon]
+filtros:
+  preco_min: 15
+  preco_max: 120
+  nota_min: 4.4
+  avaliacoes_min: 50
+  bloquear: ["usado", "réplica"]
+cta_palavra: LINK                   # "Comenta LINK que eu te mando no Direct"
+comissao_padrao:
+  amazon: 0.07                     # confira a tabela do Associados Amazon

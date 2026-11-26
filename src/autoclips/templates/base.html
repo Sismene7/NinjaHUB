@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#111113">
+<title>{% if contagem.revisar %}({{ contagem.revisar }}) {% endif %}{% block titulo %}AutoClips{% endblock %}</title>
+<script>try { var t = localStorage.getItem("autoclips.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffd400'/%3E%3Cpath d='M12.5 9.5v13l10.5-6.5z' fill='%23141414'/%3E%3C/svg%3E">
+<link rel="preload" href="{{ url_for('static', filename='fontes/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ versao }}">
+<script src="{{ url_for('static', filename='htmx.min.js') }}?v={{ versao }}" defer></script>
+<script src="{{ url_for('static', filename='app.js') }}?v={{ versao }}" defer></script>
+</head>
+<body>
+<div class="app">
+  <aside class="lado">
+    <a class="logo" href="/" aria-label="AutoClips: início"><span class="marca">{{ icone('play') }}</span><span>Auto<b>Clips</b></span></a>
+    <button type="button" class="cmdk-trigger" id="bt-cmdk" title="Busca rápida e atalhos (Ctrl+K)">
+      {{ icone('busca') }}<span>Buscar ou ir…</span><span class="sp"></span><kbd>Ctrl K</kbd>
+    </button>
+    <nav class="menu" aria-label="Abas">
+      {% for href, nome, ic, chave in menu %}
+      <a href="{{ href }}" class="{{ 'on' if secao == href }}" {% if secao == href %}aria-current="page"{% endif %}>
+        {{ icone(ic) }}<span>{{ nome }}</span>
+        {%- if chave %}<span class="badge {{ 'bad' if (chave == 'postar_menu' and contagem.falhou) or chave == 'pausados' }}" id="badge-{{ chave }}"
+          {% if not contagem[chave] %}hidden{% endif %}>{{ contagem[chave] }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="lado-pe">
+      {% include "_status.html" %}
+      <button type="button" class="tema" id="bt-tema" title="Tema: claro, escuro ou igual ao do sistema">
+        <span class="t-ic t-auto">{{ icone('auto') }}</span><span class="t-ic t-light">{{ icone('sol') }}</span><span class="t-ic t-dark">{{ icone('lua') }}</span>
+        <span class="t-nome">Tema: automático</span></button>
+    </div>
+  </aside>
+
+  <main id="main" {% block main_attrs %}{% endblock %}>
+    <div class="cab">{% block cab %}{% endblock %}</div>
+    {% if subabas %}
+    <nav class="seg" aria-label="Seções">
+      {% for href, nome, chave in subabas %}
+      <a href="{{ href }}" class="{{ 'on' if caminho == href }}" {% if caminho == href %}aria-current="page"{% endif %}>{{ nome }}
+        {%- if chave and contagem[chave] %} <span class="n">{{ contagem[chave] }}</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {% for tipo, msg in get_flashed_messages(with_categories=true) %}
+    {% set t = tipo if tipo in ['ok', 'warn', 'bad', 'info'] else 'info' %}
+    <div class="note {{ t }}" role="status">{{ icone({'ok': 'check', 'warn': 'alerta', 'bad': 'alerta', 'info': 'ajuda'}[t]) }}<span>{{ msg }}</span></div>
+    {% endfor %}
+    {% if ia_st is defined and not ia_st.ok and caminho != '/ajustes/sistema' %}
+    <div class="note bad" role="alert" id="aviso-ia">
+      {{ icone('alerta') }}
+      <span><b>IA desconectada ({{ ia_st.motor }}):</b> {{ ia_st.aviso }}</span>
+      <span class="sp"></span>
+      <a class="btn peq pri" href="/ajustes/sistema#motor-ia">Configurar IA</a>
+    </div>
+    {% endif %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+<dialog id="cmdk" class="cmdk-dialog" aria-label="Busca rápida e atalhos">
+  <div class="cmdk-topo">
+    {{ icone('busca') }}
+    <input type="search" id="cmdk-input" placeholder="Ir para aba, ação ou item nesta página…" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="cmdk-lista" id="cmdk-lista" role="listbox"></div>
+  <div class="cmdk-pe">
+    <span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span>
+    <span><kbd>Enter</kbd> abrir</span>
+    <span><kbd>Esc</kbd> fechar</span>
+  </div>
+</dialog>
+<div id="toasts" aria-live="polite"></div>
+</body>
+</html>

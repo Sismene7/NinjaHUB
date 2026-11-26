@@ -1,0 +1,37 @@
+{# Pedaços usados nas três telas de Postar. Importar com: {% import "_postar_macros.html" as pm with context %} #}
+{% macro nome_plat(p, c=none) -%}
+{{ {'youtube': ('YouTube' if c and c.formato != 'curto' else 'YouTube Shorts') if c else 'YouTube', 'tiktok': 'TikTok'}.get(p, p) }}
+{%- endmacro %}
+
+{# Número do corte: o mesmo do arquivo na pasta (corte_33.mp4) #}
+{% macro numero(c) -%}
+<span class="num-corte" title="Na pasta, o arquivo é corte_{{ c.id }}.mp4">#{{ c.id }}</span>
+{%- endmacro %}
+
+{% macro thumb(c) -%}
+{% if c.thumb_url %}<img class="thumb-p {{ 'horiz' if c.formato != 'curto' }}" src="{{ c.thumb_url }}" alt="">
+{% else %}<span class="thumb-p {{ 'horiz' if c.formato != 'curto' }}"></span>{% endif %}
+{%- endmacro %}
+
+{# Situação de cada plataforma do corte: agendado no YouTube, postado, falta postar, falhou… #}
+{% macro plataformas(c) -%}
+<div class="row">
+  {% for p in c.plats %}
+  {% set r = c.res.get(p, {}) %}
+  {% set nome = {'youtube': 'YouTube', 'tiktok': 'TikTok'}.get(p, p) %}
+  {% if r.ok and r.agendado and r.agendado > agora %}<span class="pill info" title="Já está no YouTube, agendado">{{ nome }}: vai ao ar {{ r.agendado|quando }}</span>
+    {% if r.link and r.link.startswith('http') %}<a class="peq" href="{{ r.link }}" target="_blank" rel="noopener">abrir</a>{% endif %}
+  {% elif r.ok and r.manual %}<span class="pill ok">{{ icone('check') }}{{ nome }}: postado por você</span>
+  {% elif r.ok %}<span class="pill ok">{{ icone('check') }}{{ nome }}</span>
+    {% if r.link and r.link.startswith('http') %}<a class="peq" href="{{ r.link }}" target="_blank" rel="noopener">abrir</a>{% endif %}
+  {% elif r.manual %}<span class="pill {{ 'ok' if r.postado else 'warn' }}">{{ nome }}: {{ 'postado por você' if r.postado else 'falta você postar' }}</span>
+    {% if r.postado and r.link %}<a class="peq" href="{{ r.link }}" target="_blank" rel="noopener">abrir</a>{% elif not r.postado %}<a class="peq" href="/postar">postar</a>{% endif %}
+  {% elif r.erro %}<span class="pill bad">{{ nome }}: tentativa {{ r.tentativas }} de 3</span> <span class="mut peq">{{ r.erro }}</span>
+    {% if r.proxima %}<span class="mut peq">· tenta de novo {{ r.proxima|quando }}</span>{% endif %}
+  {% else %}
+    {% set conta = c.contas[p] %}
+    <span class="pill {{ 'warn' if conta.aviso }}" title="{{ conta.aviso or '' }}">{{ nome }} · {{ 'não conectado' if conta.aviso else ('você posta' if conta.modo == 'manual' else 'posta sozinho') }}</span>
+  {% endif %}
+  {% endfor %}
+</div>
+{%- endmacro %}

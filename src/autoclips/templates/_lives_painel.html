@@ -1,0 +1,49 @@
+{% if monitores %}
+<div class="note info" style="margin-top:10px;display:grid;gap:8px"
+     hx-get="/lives/painel" hx-trigger="every 5s" hx-target="#lives-resultado" hx-swap="innerHTML">
+  {% for m in monitores %}
+  <div class="row">
+    <span>● Monitorando <b>{{ (m.plataforma or 'youtube')|upper }}</b> · <b>{{ m.titulo }}</b> · {{ m.blocos }}/{{ m.max_blocos }} blocos capturados</span>
+    <span class="sp"></span>
+    <form method="post" action="/lives/parar" hx-post="/lives/parar" hx-target="#lives-resultado" hx-swap="innerHTML" hx-disabled-elt="find button">
+      <input type="hidden" name="chave" value="{{ m.chave }}">
+      <button class="btn peq perigo">Parar monitor</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if ativas %}
+<div class="linhas" style="margin-top:10px">
+  {% for lv in ativas %}
+  <div class="linha">
+    <div class="tx">
+      <b>{{ lv.titulo }}</b>
+      <div class="meta"><span class="pill bad">AO VIVO</span><span>{{ (lv.plataforma or 'youtube')|upper }}</span><span>{{ lv.podcast_nome or lv.canal }}</span></div>
+    </div>
+    <div class="lado-dir row">
+      <a href="{{ lv.url }}" target="_blank" rel="noopener" class="btn peq fant so-ic" title="Abrir live" aria-label="Abrir live">{{ icone('externo') }}</a>
+      <form method="post" action="/lives/capturar" hx-post="/lives/capturar" hx-target="#lives-resultado" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <input type="hidden" name="url" value="{{ lv.url }}">
+        <input type="hidden" name="titulo" value="{{ lv.titulo }}">
+        <input type="hidden" name="podcast_id" value="{{ lv.podcast_id or '' }}">
+        <input type="hidden" name="nicho" value="{{ lv.nicho or '' }}">
+        <input type="hidden" name="modo" value="bloco">
+        <button class="btn peq">{{ icone('cortar') }}Bloco (5 min)</button>
+      </form>
+      <form method="post" action="/lives/capturar" hx-post="/lives/capturar" hx-target="#lives-resultado" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <input type="hidden" name="url" value="{{ lv.url }}">
+        <input type="hidden" name="titulo" value="{{ lv.titulo }}">
+        <input type="hidden" name="podcast_id" value="{{ lv.podcast_id or '' }}">
+        <input type="hidden" name="nicho" value="{{ lv.nicho or '' }}">
+        <input type="hidden" name="modo" value="continuo">
+        <button class="btn peq pri">{{ icone('play') }}Monitorar ao vivo</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% elif not monitores %}
+<p class="mut peq" style="margin:8px 0 0">Nenhum podcast acompanhado está ao vivo neste momento.</p>
+{% endif %}

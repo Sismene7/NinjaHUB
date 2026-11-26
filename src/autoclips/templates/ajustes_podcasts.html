@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Podcasts · AutoClips{% endblock %}
+{% block cab %}<h1>Ajustes</h1>{% endblock %}
+{% block conteudo %}
+<div class="cab">
+  <nav class="seg p" aria-label="Situação">
+    {% for chave, nome in [('acompanhando', 'Acompanhando'), ('sugerido', 'Sugeridos'), ('pausado', 'Pausados'), ('ignorado', 'Ignorados'), ('todos', 'Todos')] %}
+    <a href="/ajustes/podcasts?ver={{ chave }}" class="{{ 'on' if ver == chave }} {{ 'alerta' if chave == 'pausado' and n.get('pausado') }}">{{ nome }} <span class="n">{{ n.get(chave, 0) }}</span></a>
+    {% endfor %}
+  </nav>
+  <span class="sp"></span>
+  <form method="post" action="/vigia/agora" hx-post="/vigia/agora"><button class="btn peq" {{ 'disabled' if vigiando }} title="Relê a regra de cortes na descrição dos podcasts acompanhados">{{ icone('busca') }}{{ 'Relendo regras…' if vigiando else 'Reler as regras agora' }}</button></form>
+</div>
+<p class="intro">Só entram nas rodadas os podcasts acompanhados com permissão <b>liberado</b>, <b>parceria</b> ou <b>campanha</b>.
+A regra detectada vem da descrição do canal: é uma pista, confirme antes de confiar, e guarde a prova da liberação.
+As regras são relidas a cada 3 dias{% if ultima_vigia %} (última vez {{ ultima_vigia|ha_quanto }}){% endif %}.</p>
+
+{% with url='', nicho=nichos[0] if nichos else '', permissao='desconhecido', prova='', erro=none %}{% include "_podcast_novo.html" %}{% endwith %}
+
+<div class="pods">
+  {% for p in podcasts %}{% include "_podcast.html" %}
+  {% else %}
+  <div class="vazio"><div class="bolha">{{ icone('busca', 'g') }}</div><h2>Nenhum podcast aqui</h2>
+    <p>Procure podcasts para um nicho em <a href="/ajustes/nichos">Nichos e horários</a> ou adicione um pelo link do canal.</p></div>
+  {% endfor %}
+</div>
+
+{% if historico %}
+<section class="secao">
+  <h2>Avisos da vigia</h2>
+  <div class="linhas">
+    {% for a in historico %}
+    <div class="linha">
+      <span class="pill {{ a.nivel }}">{{ {'regra': 'regra', 'derrubada': 'derrubada'}.get(a.tipo, a.tipo) }}</span>
+      <div class="tx"><span>{{ a.texto }}{% if a.link %} <a href="{{ a.link }}">ver</a>{% endif %}</span></div>
+      <span class="mut peq">{{ a.criado_em|quando }}{% if a.visto_em %} · visto{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

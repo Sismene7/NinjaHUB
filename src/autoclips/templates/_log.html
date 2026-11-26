@@ -1,0 +1,9 @@
+{% for r in registros %}
+<div class="reg {{ r.nivel }}">
+  <span class="q">{{ r.quando }}</span>
+  <span class="n">{{ {'INFO': 'info', 'WARNING': 'aviso', 'ERROR': 'erro', 'CRITICAL': 'erro', 'DEBUG': 'debug'}.get(r.nivel, '') }}</span>
+  <div class="m">{{ r.msg }}{% if r.extra %}<details><summary>detalhes ({{ r.extra|length }} linhas)</summary><pre>{{ r.extra|join('\n') }}</pre></details>{% endif %}</div>
+</div>
+{% else %}
+<div class="reg"><span></span><span></span><div class="m mut">Nada no log ainda.</div></div>
+{% endfor %}

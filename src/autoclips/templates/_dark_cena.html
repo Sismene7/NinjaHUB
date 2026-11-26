@@ -1,0 +1,90 @@
+{% set sus = suspeitas.get((ci, j)) if suspeitas else None %}
+<article class="cartao dk-cena" id="c{{ ci }}-{{ j }}">
+  <form class="dk-cena-form" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}" hx-trigger="change delay:400ms"
+        hx-target="closest .dk-cena" hx-swap="outerHTML">
+    <div class="dk-cena-grade">
+      <div class="secao">
+        <div class="row"><span class="mut peq">Cena {{ j + 1 }}</span>
+          <select name="tipo" class="dk-tipo" {{ 'disabled' if not editavel }}>
+            {% for t in tipos if t != 'capitulo' %}<option value="{{ t }}" {{ 'selected' if t == c.tipo }}>{{ nomes_tipo[t] }}</option>{% endfor %}
+          </select>
+          {% if sus %}<span class="pill warn" title="O Whisper não reconheceu estas palavras na voz gerada">pronúncia: {{ sus|join(', ') }}</span>{% endif %}
+        </div>
+        <div class="campo"><label>Fala (o que a voz lê)</label>
+          <textarea name="fala" rows="3" {{ 'disabled' if not editavel }}>{{ c.fala }}</textarea></div>
+        <div class="dk-campos">
+          {% if c.tipo in ['abertura', 'frase', 'lista', 'grafico', 'comparacao', 'citacao', 'foto', 'manchete'] %}
+          <div class="campo"><label>{{ 'Texto na tela' if c.tipo in ['frase', 'citacao'] else ('Manchete' if c.tipo == 'manchete' else 'Título na tela') }}</label>
+            <input type="text" name="titulo" value="{{ c.titulo }}" {{ 'disabled' if not editavel }}></div>{% else %}
+          <input type="hidden" name="titulo" value="{{ c.titulo }}">{% endif %}
+          {% if c.tipo in ['abertura', 'frase', 'citacao', 'manchete'] %}
+          <div class="campo"><label>Palavra com marca-texto</label><input type="text" name="destaque" value="{{ c.destaque }}" {{ 'disabled' if not editavel }}></div>{% else %}
+          <input type="hidden" name="destaque" value="{{ c.destaque }}">{% endif %}
+          {% if c.tipo == 'numero' %}
+          <div class="campo"><label>Número</label><input type="text" name="valor" value="{{ c.valor }}" placeholder="R$ 4,2 bi" {{ 'disabled' if not editavel }}></div>{% else %}
+          <input type="hidden" name="valor" value="{{ c.valor }}">{% endif %}
+          {% if c.tipo in ['numero', 'abertura', 'citacao', 'foto', 'manchete'] %}
+          <div class="campo"><label>{{ 'Autor' if c.tipo == 'citacao' else ('Veículo e data' if c.tipo == 'manchete' else 'Legenda') }}</label><input type="text" name="legenda" value="{{ c.legenda }}" {{ 'disabled' if not editavel }}></div>{% else %}
+          <input type="hidden" name="legenda" value="{{ c.legenda }}">{% endif %}
+          {% if c.tipo in ['numero', 'grafico'] %}
+          <div class="campo"><label>Tom</label><select name="tom" {{ 'disabled' if not editavel }}>
+            <option value="" {{ 'selected' if not c.tom }}>normal (amarelo)</option>
+            <option value="queda" {{ 'selected' if c.tom == 'queda' }}>queda / perigo (vermelho)</option></select></div>{% else %}
+          <input type="hidden" name="tom" value="{{ c.tom }}">{% endif %}
+          {% if c.tipo == 'lista' %}
+          <div class="campo largo"><label>Itens <span class="mut peq">um por linha</span></label>
+            <textarea name="itens" rows="4" {{ 'disabled' if not editavel }}>{{ c.itens|join('\n') }}</textarea></div>{% else %}
+          <input type="hidden" name="itens" value="{{ c.itens|join('\n') }}">{% endif %}
+          {% if c.tipo in ['linha_tempo', 'grafico', 'comparacao'] %}
+          <div class="campo largo"><label>{{ {'linha_tempo': 'Datas', 'grafico': 'Barras', 'comparacao': 'Os dois lados'}[c.tipo] }}
+            <span class="mut peq">uma por linha: rótulo | valor</span></label>
+            <textarea name="pontos" rows="4" {{ 'disabled' if not editavel }}>{% for p in c.pontos %}{{ p.rotulo }} | {{ p.valor }}
+{% endfor %}</textarea></div>{% else %}
+          <input type="hidden" name="pontos" value="{% for p in c.pontos %}{{ p.rotulo }} | {{ p.valor }}&#10;{% endfor %}">{% endif %}
+          {% if c.tipo in ['abertura', 'foto', 'manchete'] %}
+          <div class="campo largo"><label>Busca da foto <span class="mut peq">em inglês; mudar busca escolhe outra foto</span></label>
+            <input type="text" name="busca_imagem" value="{{ c.busca_imagem }}" placeholder="ex.: Kodak Tower Rochester" {{ 'disabled' if not editavel }}></div>{% else %}
+          <input type="hidden" name="busca_imagem" value="{{ c.busca_imagem }}">{% endif %}
+        </div>
+        {% if c.checar or editavel %}
+        <div class="dk-checar {{ 'ok' if c.conferido else ('warn' if c.checar) }}">
+          <div class="campo"><label>Fato para conferir</label>
+            <input type="text" name="checar" value="{{ c.checar }}" placeholder="(nenhum)" {{ 'disabled' if not editavel }}></div>
+          {% if c.checar %}<label class="row peq"><input type="checkbox" name="conferido" value="1" {{ 'checked' if c.conferido }} {{ 'disabled' if not editavel }}> conferido</label>{% endif %}
+        </div>{% endif %}
+      </div>
+      <div class="secao dk-lado">
+        <img class="dk-previa" loading="lazy" alt="Prévia da cena"
+             src="/dark/{{ v.id }}/previa/{{ ci }}/{{ j }}.jpg?t={{ agora if agora is number else '' }}{{ c.fala|length }}{{ c.tipo }}">
+        {% if c.tipo in ['abertura', 'foto', 'manchete'] %}
+        {% set im = c.imagem or {} %}
+        <div class="dk-foto-info peq">
+          {% if im.arquivo %}<span class="mut">{{ im.titulo[:60] }}{% if im.autor %} · {{ im.autor[:40] }}{% endif %} · {{ im.licenca }}</span>
+          {% else %}<span class="pill warn">sem foto</span>{% endif %}
+        </div>{% endif %}
+        <div class="dk-audio" id="au-{{ ci }}-{{ j }}"></div>
+      </div>
+    </div>
+  </form>
+  {% if editavel %}
+  <div class="row dk-acoes">
+    <button class="btn peq" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/ouvir" hx-target="#au-{{ ci }}-{{ j }}"
+            title="Gera a voz só desta cena (a primeira vez leva ~20 s)">{{ icone('play') }}Ouvir</button>
+    <form class="row dk-reescrever" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/reescrever" hx-target="closest .dk-cena" hx-swap="outerHTML">
+      <input type="text" name="pedido" placeholder="pedido à IA (ex.: mais curta, explique melhor)">
+      <button class="btn peq">{{ icone('ia') }}Reescrever</button></form>
+    {% if c.tipo in ['abertura', 'foto', 'manchete'] %}
+    <button class="btn peq" hx-get="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/opcoes" hx-target="#op-{{ ci }}-{{ j }}">{{ icone('imagem') }}Outras fotos</button>
+    <form class="dk-enviar" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/escolher" hx-encoding="multipart/form-data"
+          hx-target="closest .dk-cena" hx-swap="outerHTML" hx-trigger="change">
+      <label class="btn peq fant">{{ icone('baixar') }}Enviar foto<input type="file" name="arquivo" accept="image/*" hidden></label></form>
+    {% endif %}
+    <span class="sp"></span>
+    <button class="btn peq fant so-ic" title="Subir" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/subir">↑</button>
+    <button class="btn peq fant so-ic" title="Descer" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/descer">↓</button>
+    <button class="btn peq fant" title="Nova cena abaixo" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/nova">{{ icone('mais') }}Cena</button>
+    <button class="btn peq fant perigo so-ic" title="Apagar cena" hx-post="/dark/{{ v.id }}/cena/{{ ci }}/{{ j }}/apagar"
+            hx-confirm="Apagar esta cena?">{{ icone('lixo') }}</button>
+  </div>
+  <div id="op-{{ ci }}-{{ j }}"></div>{% endif %}
+</article>

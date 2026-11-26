@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block titulo %}Revisar · AutoClips{% endblock %}
+{% block main_attrs %}data-ultimo="{{ ultimo }}"{% endblock %}
+{% block cab %}
+<h1>{% if ver == 'problemas' %}Com problema{% elif ver == 'rejeitados' %}Rejeitados{% else %}Revisar{% endif %}
+  {% if not ver and n.todos %}<span class="contador" title="Cortes esperando a sua decisão">{{ n.todos }}</span>{% endif %}</h1>
+<span class="sp"></span>
+{% if ver %}
+<a class="btn peq" href="/">{{ icone('seta-esq') }}Voltar para a revisão</a>
+{% else %}
+{% if n.todos %}<button type="button" class="btn peq" id="bt-foco" aria-pressed="false" title="Mostra um corte por vez (tecla O)">{{ icone('foco') }}Um por vez</button>{% endif %}
+<button type="button" class="btn peq fant so-ic so-teclado" data-ajuda title="Atalhos de teclado (tecla ?)" aria-label="Atalhos de teclado">{{ icone('teclado') }}</button>
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+{% if not ver %}{% include "_stepper.html" %}{% endif %}
+{% if alertas %}
+<section class="alertas" aria-label="Alertas">
+  {% for a in alertas %}
+  <div class="note {{ a.nivel if a.nivel in ['ok', 'warn', 'bad', 'info'] else 'info' }} alerta" id="alerta-{{ a.id }}">
+    {{ icone('alerta') }}
+    <span>{{ a.texto }} <span class="mut peq">· {{ a.criado_em|ha_quanto }}</span></span>
+    {% if a.link %}<a class="btn peq" href="{{ a.link }}">Ver</a>{% endif %}
+    <form method="post" action="/alerta/{{ a.id }}/visto" hx-post="/alerta/{{ a.id }}/visto" hx-target="#alerta-{{ a.id }}" hx-swap="delete">
+      <button class="btn peq fant" title="Marcar como visto">Ok, visto</button></form>
+  </div>
+  {% endfor %}
+  {% if alertas|length > 1 %}<form method="post" action="/alertas/vistos" hx-post="/alertas/vistos" class="row"><button class="mini">Marcar todos como vistos</button></form>{% endif %}
+</section>
+{% endif %}
+
+{% if ver == 'problemas' %}
+  <p class="intro">A edição do vídeo falhou nestes cortes. “Tentar de novo” refaz o vídeo; “Descartar” manda para os rejeitados.</p>
+  {% for corte in problemas %}{% include "_corte.html" %}
+  {% else %}<div class="vazio"><div class="bolha">{{ icone('check', 'g') }}</div><h2>Nenhum corte com problema</h2></div>{% endfor %}
+
+{% elif ver == 'rejeitados' %}
+  <p class="intro">Os últimos 100. O vídeo é apagado ao rejeitar; ao voltar um corte para a revisão, ele é refeito.</p>
+  {% for corte in rejeitados %}{% with lista = 'rejeitados' %}{% include "_corte.html" %}{% endwith %}
+  {% else %}<div class="vazio"><div class="bolha">{{ icone('x', 'g') }}</div><h2>Nenhum corte rejeitado</h2></div>{% endfor %}
+
+{% else %}
+  {% if n.todos or n.problemas or contagem.rejeitados %}
+  <div class="cab">
+    {% if n.todos %}
+    <nav class="seg p" aria-label="Formato">
+      <a href="/" class="{{ 'on' if not filtro }}">Todos <span class="n">{{ n.todos }}</span></a>
+      <a href="/?formato=curto" class="{{ 'on' if filtro == 'curto' }}">{{ icone('vertical', 'p') }}Curtos <span class="n">{{ n.curto }}</span></a>
+      <a href="/?formato=longo" class="{{ 'on' if filtro == 'longo' }}">{{ icone('horizontal', 'p') }}Longos <span class="n">{{ n.longo }}</span></a>
+    </nav>
+    {% endif %}
+    <span class="sp"></span>
+    <nav class="links-sec" aria-label="Outros cortes">
+      {% if n.problemas %}<a href="/?ver=problemas" class="alerta">{{ n.problemas }} com problema</a>{% endif %}
+      {% if contagem.rejeitados %}<a href="/?ver=rejeitados">Rejeitados ({{ contagem.rejeitados }})</a>{% endif %}
+    </nav>
+  </div>
+  {% endif %}
+
+  <div id="novos" class="note info" hidden>{{ icone('ia') }}<span>Chegaram cortes novos.</span><a class="btn peq" href="">Atualizar</a></div>
+  {% for aviso in avisos_contas %}<div class="note warn">{{ icone('alerta') }}<span>{{ aviso }}</span><a class="btn peq" href="/ajustes/sistema">Ver contas</a></div>{% endfor %}
+  {% if problemas %}
+  <div class="note bad">{{ icone('alerta') }}<span>{{ problemas|length }} corte{{ 's' if problemas|length != 1 }} com problema na edição.</span><a class="btn peq" href="/?ver=problemas">Ver e tentar de novo</a></div>
+  {% endif %}
+
+  {% for g in grupos %}
+  <section class="grupo" aria-label="{{ g.titulo }}">
+    <div class="grupo-cab">
+      <div>
+        <div class="g-pod">{{ g.podcast }}</div>
+        <h2><a href="{{ g.url }}" target="_blank" rel="noopener">{{ g.titulo }}</a></h2>
+        <div class="mut peq">{% if g.publicado %}publicado {{ g.publicado|quando }} · {% endif %}{{ g.n_curto }} curto{{ 's' if g.n_curto != 1 }} · {{ g.n_longo }} longo{{ 's' if g.n_longo != 1 }}</div>
+      </div>
+      {% if g.resumo %}<details class="resumo"><summary>Resumo do episódio</summary><p>{{ g.resumo }}</p></details>{% endif %}
+    </div>
+    {% for corte in g.cortes %}{% include "_corte.html" %}{% endfor %}
+  </section>
+  {% else %}
+  <div class="vazio">
+    <div class="bolha">{{ icone('festa', 'g') }}</div>
+    <h2>{{ 'Nada nesse filtro' if filtro else 'Tudo revisado' }}</h2>
+    <p>{% if filtro %}Não há cortes {{ 'curtos' if filtro == 'curto' else 'longos' }} esperando.
+      {% elif s.rodando %}Tem uma rodada cortando agora: os cortes aparecem aqui assim que ficam prontos.
+      {% else %}Os cortes novos aparecem aqui depois que você cortar episódios{% if s.proxima %} (a próxima busca é {{ s.proxima|quando }}){% endif %}.{% endif %}</p>
+    <div class="row">
+      {% if filtro %}<a class="btn" href="/">Ver todos</a>{% endif %}
+      {% if not s.rodando %}<a class="btn pri" href="/cortar">{{ icone('cortar') }}Cortar episódios</a>{% else %}<a class="btn" href="/cortar">Ver a rodada</a>{% endif %}
+      {% if contagem.postar_menu %}<a class="btn" href="/postar">{{ icone('postar') }}Para postar ({{ contagem.postar_menu }})</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+{% endif %}
+
+<div class="foco-nav" id="foco-nav" hidden>
+  <button type="button" data-nav="-1" title="Corte anterior (K)">{{ icone('seta-cima', 'p') }}<span>Anterior</span></button>
+  <span id="foco-pos"></span>
+  <button type="button" data-nav="1" title="Próximo corte (J)"><span>Próximo</span>{{ icone('seta-baixo', 'p') }}</button>
+  <button type="button" id="bt-foco-sair" title="Ver todos (O)">{{ icone('x', 'p') }}<span>Sair</span></button>
+</div>
+
+<dialog id="ajuda">
+  <h2>Atalhos de teclado</h2>
+  <p class="mut peq" style="margin:4px 0 10px">Valem quando você não está digitando num campo (Esc sai do campo).</p>
+  <table>
+    <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>próximo / anterior corte</td></tr>
+    <tr><td><kbd>Espaço</kbd></td><td>toca ou pausa o vídeo</td></tr>
+    <tr><td><kbd>I</kbd> · <kbd>F</kbd></td><td>início do vídeo · últimos 8 segundos</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>velocidade 1×, 1,5× e 2×</td></tr>
+    <tr><td><kbd>E</kbd></td><td>edita o título</td></tr>
+    <tr><td><kbd>A</kbd></td><td>aprova e agenda</td></tr>
+    <tr><td><kbd>R</kbd></td><td>rejeita: abre os motivos (escolha com <kbd>1</kbd>–<kbd>6</kbd>)</td></tr>
+    <tr><td><kbd>O</kbd></td><td>liga ou desliga “um por vez” (as setas também navegam)</td></tr>
+    <tr><td><kbd>?</kbd></td><td>esta ajuda</td></tr>
+  </table>
+  <form method="dialog" class="row" style="margin-top:16px"><button class="btn">Fechar</button></form>
+</dialog>
+{% endblock %}

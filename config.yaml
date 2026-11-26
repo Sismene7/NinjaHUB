@@ -1,0 +1,295 @@
+# ============================================================
+#  AutoClips — configuração
+#  Edite este arquivo e reinicie o sistema (autoclips iniciar).
+# ============================================================
+
+# Quem escolhe os trechos:
+#   auto        → usa a API se houver ANTHROPIC_API_KEY no .env; se não, usa o Claude Code
+#   claude-code → usa o seu login do Claude Code (conta no uso do seu plano, sem chave de API)
+#   api         → usa a chave da API (cobrado por uso)
+motor_ia: agy
+modelo_ia: gemini-3.8-flash-high    # modelo que escolhe os trechos e escreve títulos
+whisper_modelo:                     # transcrição: o mesmo modelo no Mac e no PC
+  mac: mlx-community/whisper-large-v3-turbo
+  linux: large-v3-turbo             # faster-whisper (na placa NVIDIA; sem placa, no processador)
+idioma: pt
+
+agenda:
+  # Horários em que o sistema busca episódios novos
+  rodar_pipeline_as: ["06:00", "15:00"]
+  # false = nos horários acima só busca; você confirma quais episódios cortar na tela (Cortar)
+  # true  = corta sozinho os melhores (limites.episodios_por_execucao)
+  cortar_sozinho: false
+  # Vagas de postagem. Aprovados ocupam a próxima vaga livre do nicho, separada por formato.
+  horarios_postagem:
+    curto: ["11:30", "18:00", "21:00"]
+    longo: ["19:00"]
+
+limites:
+  episodios_por_execucao: 3        # quantos episódios processar por rodada
+  nota_minima: 7                   # cortes com nota menor (0-10) são descartados
+  idade_maxima_episodio_dias: 21   # ignora episódios mais antigos
+  duracao_minima_episodio_min: 20  # abaixo disso não é episódio de podcast
+  carencia_horas: 48               # espera o episódio ter este tempo antes de cortar (regra dos podcasts)
+
+descoberta:
+  resultados_por_busca: 20
+  # Adiciona sozinho podcasts cuja descrição diz que os cortes são liberados.
+  # Se false, eles aparecem como "sugeridos" e você decide na tela.
+  auto_acompanhar_liberados: false
+
+# Formatos de corte. Cada nicho escolhe quais gera (campo "formatos" do nicho).
+formatos:
+  curto:                            # Shorts / TikTok
+    orientacao: vertical
+    duracao_min_s: 30
+    duracao_max_s: 90               # Shorts aceita até 3 min; 90 s retém melhor
+    max_por_episodio: 8
+    preferir_acima_de_60s: true     # TikTok Creator Rewards só paga vídeos com mais de 1 min
+  longo:                            # vídeo normal no YouTube (paga bem mais por view)
+    orientacao: horizontal
+    duracao_min_s: 480              # 8 min DEPOIS de tirar as pausas: o YouTube só põe anúncio no meio a partir de 8:00
+    duracao_max_s: 720              # 12 min (corte não pode substituir o episódio)
+    pausa_maxima_s: 0.6             # vídeo longo respira mais que o Short (0.35 cansa em 8+ min)
+    max_por_episodio: 2
+    permitir_compilado: true        # pode juntar vários trechos ("melhores momentos")
+    cartela_s: 1.5                  # cartela "PARTE 02" + frase-ponte da IA antes da 2ª parte em diante (0 = sem)
+    plataformas: [youtube]          # TikTok aceita vídeos longos, mas rende menos; adicione se quiser
+  compilado:                        # "as lições de Fulano": falas de UMA pessoa juntadas de vários episódios
+    orientacao: horizontal          # (estilo do canal Ímpeto). Criado em Cortar → Compilado; o estilo de
+    duracao_min_s: 1080             # cada nicho fica em nichos.<nicho>.compilado
+    duracao_max_s: 1680             # 18 a 28 min
+    capitulos: {min: 5, max: 10}
+    capitulo_s: {min: 60, max: 240} # cada capítulo é um trecho contínuo de uma fonte
+    max_por_fonte_s: 600            # no máximo 10 min de um mesmo episódio (o vídeo não substitui nenhum)
+    max_fontes: 4                   # episódios usados por compilado (cada um é baixado e transcrito)
+    pausa_maxima_s: 0.6
+    cartela_s: 1.5                  # cartela "SEGREDO 02" antes de cada capítulo a partir do 2º (0 = sem)
+    plataformas: [youtube]
+
+edicao:
+  layout: auto                      # auto | rosto | desfocado | dividida
+  tela_dividida: true               # com duas pessoas em quadro, mostra as duas (uma em cima, outra embaixo)
+  palavras_por_legenda: 3
+  cor_destaque: "#FFD400"           # palavra que está sendo falada
+  cor_palavra_chave: "#3DDC84"      # palavras-chave que a IA marcou
+  emoji: true                       # emoji acima da legenda nas palavras-chave
+  zoom: true                        # zoom leve nas palavras-chave e nos cortes de pausa
+  miniaturas: true                  # opções de miniatura para os vídeos longos
+  # Fonte da legenda: a primeira que existir (Mac e Linux)
+  fonte:
+    - "/System/Library/Fonts/Supplemental/Arial Black.ttf"
+    - "~/.local/share/fonts/ariblk.ttf"
+    - "/usr/share/fonts/truetype/msttcorefonts/Arial_Black.ttf"
+    - "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+  mostrar_gancho_segundos: 3.5
+  # Longos e compilados (16:9): legenda de documentário — a frase inteira, menor, sem destacar palavra por
+  # palavra (no computador e na TV a pessoa quer ver o rosto). "dinamica" = igual à dos curtos.
+  legenda_horizontal:
+    estilo: documentario            # documentario | dinamica
+    palavras: 7                     # palavras por legenda no estilo documentário
+  tarja: true                       # nome de quem fala nos longos e compilados ("OLIVIA CARNEIRO / no Flow")
+  palavra_ativa_escala: 1.12        # curtos: a palavra dita fica 12% maior (1 = desliga)
+  efeito_gancho: 0.25               # curtos: "whoosh" quando o gancho entra, volume de 0 a 1 (0 = desliga)
+  cartoes: true                     # curtos: cartão com o número forte que o convidado diz (a IA sugere, o Python confere)
+  # Logo do canal no vídeo inteiro (Shorts e TikTok não mostram a marca d'água do YouTube).
+  # Vertical no alto à esquerda (à direita ficam os botões do Shorts/TikTok);
+  # horizontal no alto à direita (à esquerda costuma ficar o logo do podcast).
+  logo:
+    arquivo: marca/marca-dagua.png  # vazio = sem logo
+    opacidade: 0.7
+    vertical: {largura: 120, x: 40, y: 150}
+    horizontal: {largura: 100, x: -40, y: 40}   # x negativo = distância da borda direita
+  # Vinheta de encerramento no fim de cada corte (nos compilados, só depois da última parte).
+  vinheta:
+    segundos: 3                     # 0 = sem vinheta
+    titulo: "PAPO DE DONO"
+    chamada:                        # por orientação: Shorts/TikTok pedem "siga", o YouTube longo "inscreva-se"
+      vertical: "Inscreva-se para mais cortes"
+      horizontal: "Inscreva-se no Papo de Dono"
+    curto: selo                     # Shorts: vinheta | selo ("Siga @canal" nos últimos 2,5 s, sem tela final: mantém o loop)
+    selo: "Inscreva-se @papodedonocortes"
+    usuario: "@papodedonocortes"
+    credito: "Episódio completo: link na descrição"
+  bitrate_video: 8M
+  codificador: auto                 # auto | videotoolbox (Mac) | nvenc (NVIDIA) | libx264 (processador)
+  remover_pausas: true              # corta silêncios e hesitações (ajuda a monetizar: edição própria)
+  pausa_maxima_s: 0.35              # pausas maiores que isso são encurtadas (o formato pode ter o próprio valor)
+  render:                           # python: quadro a quadro no Python | ffmpeg: tudo dentro do ffmpeg
+    mac: python                     # render original, já testado no Mac
+    linux: ffmpeg
+  baixar_episodio_completo: true    # false = baixa só o trecho de cada corte curto (mais lento, menos disco)
+  renders_simultaneos:              # quantos cortes editar ao mesmo tempo
+    mac: 1                          # Mac de 8 GB: um por vez para não usar swap
+    linux: 1                        # medido: 1 → 9 min 08 s, 4 → 9 min 40 s (a CPU já enche com um corte)
+
+# Módulo Garimpo (../garimpo): produto citado na fala do corte → linha {produto} nos textos.
+garimpo:
+  pasta: garimpo                   # módulo Garimpo dentro deste repositório
+  texto: "📚 Citado no vídeo: {nome} → {link}"
+
+publicacao:
+  youtube:
+    modo: api                       # api | manual
+    privacidade: public             # public | unlisted | private
+    agendar_no_youtube: true        # sobe logo ao aprovar e o YouTube publica no horário (PC pode estar desligado)
+  tiktok:
+    modo: manual                    # manual (gera pacote para você subir) | rascunho | direto
+    privacidade: PUBLIC_TO_EVERYONE
+    coletar_metricas: false         # true: o login pede também views e seguidores (aba Resultados)
+  # Texto adicionado à descrição de todo corte. {podcast} e {link} são preenchidos.
+  credito: "🎙️ Corte do {podcast}. Episódio completo: {link}"
+  canal: "Papo de Dono (@papodedonocortes)"
+  # Modelos padrão dos textos de todo corte. Campos: {credito} {descricao} {capitulos} {hashtags}
+  # {legenda} {canal} {pergunta} {opcoes}. Linha que ficar vazia (campo sem valor) some sozinha.
+  modelos:
+    descricao_curto: |
+      {credito}
+
+      {descricao}
+
+      {produto}
+
+      🔔 Siga o {canal} para mais cortes de negócios.
+
+      {hashtags} #shorts
+    descricao_longo: |
+      {credito}
+
+      {descricao}
+
+      {capitulos}
+
+      {produto}
+
+      🔔 Inscreva-se no {canal} para mais conversas sobre negócios e dinheiro.
+
+      {hashtags}
+    legenda_tiktok: |
+      {legenda}
+
+      {credito}
+      {hashtags}
+    comentario_fixado: |
+      {pergunta}
+
+      {opcoes}
+
+      {produto}
+      {credito}
+      🔔 Mais cortes assim: siga o {canal}
+
+# Limpeza diária de disco (também pelo botão em Ajustes → Sistema ou: autoclips limpar).
+# Apaga só vídeos que não serão mais usados; as transcrições ficam.
+limpeza:
+  rejeitados_dias: 7                # vídeo de corte rejeitado é apagado depois de N dias
+  publicados_dias: 30               # vídeo de corte publicado (e já postado por você, se manual)
+
+# Metas de monetização mostradas na aba Resultados (estimativas; confira as regras atuais).
+monetizacao:
+  youtube:
+    inscritos: 1000
+    views_shorts_90d: 10000000      # caminho pelos Shorts
+    horas_longos_12m: 4000          # caminho pelos vídeos longos
+  tiktok:
+    seguidores: 10000
+    views_30d: 100000
+
+# ------------------------------------------------------------
+#  Nichos = canais. Cada nicho tem uma conta no YouTube e uma no TikTok
+#  e é alimentado por vários podcasts do mesmo tema.
+#  permissao: liberado | parceria | campanha | proibido | desconhecido
+#  Só entram no pipeline: liberado, parceria e campanha.
+# ------------------------------------------------------------
+nichos:
+  negocios:
+    descricao: "negócios, empreendedorismo, dinheiro, investimentos e carreira"
+    buscas:
+      - "podcast empreendedorismo episódio completo"
+      - "podcast negócios entrevista"
+      - "podcast finanças pessoais"
+    hashtags: ["#negocios", "#empreendedorismo", "#dinheiro", "#podcast", "#cortes"]
+    formatos: [curto, longo]
+    contas: {youtube: negocios, tiktok: negocios}
+    categoria_youtube: "27"         # 27 = Educação (22 = Pessoas e blogs, 24 = Entretenimento)
+    garimpo_nicho: negocios         # livro/produto citado no corte vai para a descrição (módulo Garimpo)
+    # Estilo dos compilados de uma pessoa (Cortar → Compilado). Outro nicho pode ter o seu bloco igual a este.
+    compilado:
+      palavras_capitulo: [Segredo, Conselho, Lição, Erro, Hábito]   # "Segredo 1: ...", "Conselho 2: ..."
+      exemplos_titulo:
+        - "Os Segredos dos Negócios que Imprimem Dinheiro Enquanto Outros Quebram - {pessoa}"
+        - "7 Hábitos de Pessoas Ricas Que Você Precisa Adotar Para Ficar Rico | {pessoa}"
+        - "Os Conselhos Bilionários de {pessoa} Para Quem Quer Ganhar Muito Dinheiro"
+      exemplos_miniatura:           # 3 linhas; a do meio vai na faixa de destaque
+        - ["NINGUÉM QUER FAZER", "MAS DÁ MUITO", "DINHEIRO!"]
+        - ["PARECE NEGÓCIO", "DE POBRE", "MAS DÁ MUITO DINHEIRO!"]
+        - ["ISSO PODE COLOCAR", "MUITO DINHEIRO", "NO SEU BOLSO!"]
+      miniatura: {fundo: "#FFFFFF", texto: "#111111", destaque_fundo: "#FFD400", destaque_texto: "#111111"}
+    # Permissão confirmada pelo usuário em 28/10/2026 (guarde print da regra de cada um).
+    podcasts:
+      - nome: PrimoCast
+        canal: https://www.youtube.com/channel/UCfMA8s_QXPPcuOTjTDFb4vA
+        permissao: liberado
+      - nome: Os Sócios Podcast
+        canal: https://www.youtube.com/channel/UCzJPdSTGj7KPZLjaOatWS4A
+        permissao: liberado
+      - nome: Irmãos Dias Podcast
+        canal: https://www.youtube.com/channel/UChBtPExX9RjCdmpAizK7ccQ
+        permissao: liberado
+      - nome: G4 Podcasts
+        canal: https://www.youtube.com/channel/UCSjnBSU0AaeTwxyeeEjwwng
+        permissao: liberado
+    # Exemplo:
+    # podcasts:
+    #   - nome: Nome do Podcast
+    #     canal: https://www.youtube.com/@canaldopodcast
+    #     permissao: liberado
+    #     prova: "link do print ou do e-mail com a liberação"   # opcional
+    # O config.yaml só é reaplicado quando a permissão escrita aqui muda; o que você
+    # muda em Ajustes → Podcasts (ignorar, mudar a permissão) continua valendo até lá.
+
+  historias:
+    descricao: "histórias reais, casos bizarros, true crime, relatos e curiosidades"
+    buscas:
+      - "podcast histórias reais"
+      - "podcast true crime brasil"
+      - "podcast relatos convidado"
+    hashtags: ["#historias", "#podcast", "#cortes", "#relatos"]
+    formatos: [curto, longo]
+    contas: {youtube: historias, tiktok: historias}
+    podcasts: []
+  mercadofinanceiro:
+    descricao: Mercado Financeiro, bolsa de valores, macroeconomia, juros, Banco Central
+    buscas:
+      - "podcast mercado financeiro episódio completo"
+      - "podcast bolsa de valores entrevista completa"
+      - "podcast macroeconomia Brasil episódio completo"
+      - "entrevista economista juros Selic podcast"
+      - "podcast Banco Central política monetária entrevista"
+      - "podcast investimentos ações gestor entrevista completa"
+    hashtags: ["#mercadofinanceiro", "#bolsadevalores", "#economia", "#investimentos", "#podcast", "#cortes"]
+    formatos: [curto, longo]
+    contas: {youtube: mercadofinanceiro, tiktok: mercadofinanceiro}
+    podcasts: []
+
+# ---------------------------------------------------------------- canal dark (aba Dark)
+# Vídeos narrados sem rosto: a IA escreve o roteiro, você revisa, o AutoClips produz voz, cenas e trilha
+# (tudo local, sem assinatura). Um bloco por canal; a aba Dark aparece quando há pelo menos um.
+dark:
+  canais:
+    ruptura:
+      nome: "Ruptura"
+      canal: "@OCanalARuptura"       # aparece no canto das cenas
+      tema: "colapsos: por que empresas, marcas e grandes projetos dão errado, contado pelas decisões e pelo dinheiro"
+      minutos: 12
+      motor_voz: chatterbox          # chatterbox (PC com NVIDIA) ou kokoro (Mac; sotaque estrangeiro)
+      voz: ""                        # "" = jeff (data/modelos/vozes-ref/jeff.wav) ou o caminho de um .wav
+      # identidade em marca/ruptura (gerar.py e biblia-ruptura.md): concreto, papel, poeira, âmbar e ferrugem
+      cores: {fundo: "#111214", fundo2: "#1D1E21", texto: "#ECE8E1", apagado: "#7D7A76", destaque: "#F2B23A", alerta: "#D9482B"}
+      fontes:
+        titulo: marca/ruptura/fontes/BebasNeue-Regular.ttf
+        texto: "marca/ruptura/fontes/Inter.ttf#SemiBold"
+        mono: "marca/ruptura/fontes/JetBrainsMono.ttf#Bold"
+      contas: {youtube: ruptura}     # autoclips login-youtube ruptura
+      categoria_youtube: "27"
+      hashtags: ["#ruptura", "#negocios", "#documentario", "#historia"]

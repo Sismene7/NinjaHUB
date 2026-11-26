@@ -1,0 +1,20 @@
+# Nicho do Papo de Dono: livros e itens citados nos cortes de negócios.
+# O AutoClips pergunta `garimpo sugerir --nicho negocios` com a fala do corte.
+nome: negocios
+palavras: []
+categorias:
+  amazon:
+    - books/7872854011             # Administração, Negócios e Economia
+    - books/7841720011             # Autoajuda
+    - books/7841731011             # Biografias e Histórias Reais
+  mercadolivre: [MLB1196]          # só com app + login
+fontes: [amazon]
+filtros:
+  preco_min: 10
+  preco_max: 300
+  nota_min: 4.4
+  avaliacoes_min: 30
+  bloquear: ["usado"]
+cta_palavra: LIVRO
+comissao_padrao:
+  amazon: 0.05                     # confira a tabela do Associados Amazon (livros físicos)

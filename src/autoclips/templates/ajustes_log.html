@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Log · AutoClips{% endblock %}
+{% block cab %}<h1>Ajustes</h1>{% endblock %}
+{% block conteudo %}
+<div class="cab">
+  <nav class="seg p" aria-label="Filtro">
+    <a href="/ajustes/log" class="{{ 'on' if not so_erros }}">Tudo</a>
+    <a href="/ajustes/log?so=erros" class="{{ 'on' if so_erros }}">Só erros e avisos</a>
+  </nav>
+  <span class="sp"></span>
+  <label class="check peq"><input type="checkbox" id="log-auto" checked> atualizar sozinho</label>
+</div>
+<p class="intro">Tudo o que o sistema fez; o mais recente fica embaixo. Erros vêm com os detalhes recolhidos.
+Arquivo completo: <code>data/autoclips.log</code>.</p>
+<div class="log" id="log" data-url="/ajustes/log?parcial=1{% if so_erros %}&so=erros{% endif %}">{% include "_log.html" %}</div>
+{% endblock %}

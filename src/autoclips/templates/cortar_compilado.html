@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Compilado · AutoClips{% endblock %}
+{% block cab %}<h1>Cortar</h1>{% endblock %}
+{% block conteudo %}
+{% if rodando %}<div class="note info">{{ icone('cortar') }}<span>Tem uma rodada ou compilado em andamento: <b>{{ estado_rodada.episodio or '' }}</b> — {{ estado_rodada.etapa }}.</span>
+  <a class="btn peq" href="/cortar">Ver / pausar</a></div>{% endif %}
+
+<div class="workbench">
+  <form method="post" action="/compilado/buscar" class="cartao workbench-form">
+    <div class="workbench-cab">
+      <h2>Compilado de uma pessoa</h2>
+      <p class="mut peq">Um vídeo de 18 a 28 min só com as falas de uma pessoa, juntadas de vários episódios dos podcasts liberados,
+        em capítulos numerados (“Segredo 1: …”). Vai para a revisão como qualquer corte, com miniatura pronta.</p>
+    </div>
+    <div class="workbench-body">
+      <div class="campo"><label for="pessoa">Pessoa</label>
+        <input type="text" id="pessoa" name="pessoa" value="{{ busca.pessoa }}" placeholder="ex.: Flávio Augusto" required autocomplete="off"></div>
+      <div class="campo"><label for="nicho">Nicho</label>
+        <select id="nicho" name="nicho">{% for n in nichos_c %}<option {{ 'selected' if n == busca.nicho }}>{{ n }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="workbench-foot">
+      <button class="btn pri" {{ 'disabled' if busca.estado == 'buscando' or not nichos_c }}>{{ icone('busca') }}Buscar episódios com essa pessoa</button>
+    </div>
+  </form>
+
+  <div class="workbench-stage">
+    {% if not nichos_c %}<div class="note warn">{{ icone('alerta') }}<span>Nenhum nicho tem o bloco <b>compilado</b> no config.yaml.</span></div>{% endif %}
+    {% if busca.estado == 'buscando' %}<div class="note info">{{ icone('busca') }}<span>Procurando “{{ busca.pessoa }}” nos podcasts liberados de {{ busca.nicho }}… a página atualiza sozinha.</span></div>
+    <script>setTimeout(() => location.reload(), 5000);</script>{% endif %}
+    {% if busca.erro %}<div class="note bad">{{ icone('alerta') }}<span>Falha na busca: {{ busca.erro }}</span></div>{% endif %}
+
+    {% if busca.estado == 'pronta' %}
+    <form method="post" action="/compilado/criar" class="secao">
+      <input type="hidden" name="pessoa" value="{{ busca.pessoa }}"><input type="hidden" name="nicho" value="{{ busca.nicho }}">
+      {% if busca.fontes %}
+      <div class="linhas">
+        <div class="linhas-cab"><span>Episódios com {{ busca.pessoa }}</span><span class="sp"></span><span>marque até {{ max_fontes }}</span></div>
+        {% for f in busca.fontes %}
+        <label class="linha {{ 'marcada' if loop.index <= marcar and f.no_titulo }}" for="f{{ loop.index }}">
+          <input type="checkbox" name="ep" value="{{ f.id }}" id="f{{ loop.index }}" {{ 'checked' if loop.index <= marcar and f.no_titulo }}>
+          <div class="tx"><b>{{ f.titulo }}</b>
+            <div class="meta"><span>{{ f.podcast }}</span><span>{{ f.duracao|duracao }}</span><span>{{ f.views|numero }} views</span></div></div>
+          <div class="lado-dir">
+            {% if not f.no_titulo %}<span class="pill warn">nome só na descrição</span>{% endif %}
+            <a href="{{ f.url }}" target="_blank" rel="noopener" class="btn peq fant so-ic" title="Abrir no YouTube" aria-label="Abrir no YouTube">{{ icone('externo') }}</a>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="row"><button class="btn pri grande" {{ 'disabled' if rodando }}>{{ icone('cortar') }}Criar compilado com os marcados</button>
+        <span class="mut peq">Cada episódio é baixado e transcrito. Mais fontes = mais variedade, mais tempo.</span></div>
+      {% else %}
+      <div class="vazio"><div class="bolha">{{ icone('pessoa', 'g') }}</div><h2>Nenhum episódio encontrado</h2>
+        <p>Nenhum episódio dos podcasts liberados de {{ busca.nicho }} tem “{{ busca.pessoa }}” no título.</p></div>
+      {% endif %}
+    </form>
+    {% elif busca.estado != 'buscando' %}
+    <div class="vazio"><div class="bolha">{{ icone('pessoa', 'g') }}</div><h2>Escolha uma pessoa</h2>
+      <p>Digite o nome ao lado e escolha o nicho para encontrar os episódios disponíveis.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

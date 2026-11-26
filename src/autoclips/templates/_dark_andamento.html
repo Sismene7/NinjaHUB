@@ -1,0 +1,13 @@
+<div class="cartao secao" id="dark-andamento" hx-get="/dark/estado" hx-trigger="every 2s" hx-swap="outerHTML">
+{% if andamento %}
+  {% set pct = (andamento.frac * 100)|round|int %}
+  <div class="row"><span class="pulso"></span><b>Vídeo #{{ andamento.id }}</b><span class="mut">{{ andamento.texto }}</span>
+    <span class="sp"></span><b>{{ pct }}%</b>
+    <span class="mut peq">{{ (andamento.decorrido or 0)|duracao }}</span>
+    <button class="btn peq perigo" hx-post="/dark/{{ andamento.id }}/parar">{{ icone('parar') }}Parar</button></div>
+  <span class="refazendo-barra"><span style="width: {{ pct }}%"></span></span>
+{% else %}
+  <div class="row"><span class="ponto"></span><span class="mut">Nada sendo produzido agora.</span></div>
+  <script>if (document.querySelector("[data-fila-dark]")) setTimeout(() => location.reload(), 1500);</script>
+{% endif %}
+</div>

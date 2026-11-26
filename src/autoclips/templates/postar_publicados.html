@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_postar_macros.html" as pm with context %}
+{% block titulo %}Publicados · AutoClips{% endblock %}
+{% block cab %}<h1>Postar</h1>{% endblock %}
+{% block conteudo %}
+<section class="secao">
+  <div class="cab"><h2>Publicados</h2><span class="sp"></span>
+    {% if ocupado %}<form method="post" action="/apagar-publicados" hx-post="/apagar-publicados">
+      <button class="btn peq" data-confirmar="Apagar do computador os vídeos de todos os cortes já publicados? Eles continuam no YouTube e no TikTok. Os que ainda estão em Para postar ficam.">{{ icone('lixo') }}Apagar vídeos dos publicados ({{ ocupado|tamanho }})</button></form>{% endif %}</div>
+  {% if publicados %}
+  <div class="linhas">
+    {% for c in publicados %}
+    <div class="linha">
+      {{ pm.thumb(c) }}
+      <div class="tx"><b>{{ pm.numero(c) }} {{ c.titulo_youtube }}</b>
+        <div class="meta"><span>{{ c.podcast }}</span><span>{{ (c.publicado_em or c.agendado_para)|quando }}</span></div>
+        {{ pm.plataformas(c) }}</div>
+      <div class="lado-dir">
+        {% if c.ocupa and c.plats %}<form method="post" action="/postar/{{ c.id }}/{{ c.plats[0] }}/mostrar" hx-post="/postar/{{ c.id }}/{{ c.plats[0] }}/mostrar">
+          <button class="btn peq" title="Abre no computador a pasta onde está o vídeo">{{ icone('pasta') }}Abrir a pasta</button></form>{% endif %}
+        {% if c.falta_postar %}<a class="btn peq" href="/postar">{{ icone('postar') }}Falta postar</a>
+        {% elif c.ocupa %}<form method="post" action="/apagar-video/{{ c.id }}" hx-post="/apagar-video/{{ c.id }}">
+          <button class="btn peq fant" data-confirmar="Apagar do computador o vídeo deste corte? Ele continua postado." title="Apaga só a cópia do computador">{{ icone('lixo') }}{{ c.ocupa|tamanho }}</button></form>
+        {% else %}<span class="mut peq">vídeo apagado</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="vazio"><div class="bolha">{{ icone('postar', 'g') }}</div><h2>Nada publicado ainda</h2>
+    <p>Os cortes aparecem aqui depois de irem ao ar.</p></div>
+  {% endif %}
+</section>
+
+{% if postados %}
+<section class="secao">
+  <h2>Postados por você</h2>
+  <p class="mut peq">“Desfazer” devolve o envio para a lista Para postar.</p>
+  <div class="linhas">
+    {% for it in postados %}
+    <div class="linha">
+      <div class="tx"><b>{{ it.c.titulo_youtube }}</b>
+        <div class="meta"><span>{{ pm.nome_plat(it.plat, it.c) }}</span><span>{{ it.r.postado_em|quando }}</span>
+          {%- if it.r.link %}<a href="{{ it.r.link }}" target="_blank" rel="noopener">abrir {{ icone('externo', 'p') }}</a>{% endif %}</div></div>
+      <form method="post" action="/postar/{{ it.c.id }}/{{ it.plat }}" hx-post="/postar/{{ it.c.id }}/{{ it.plat }}">
+        <input type="hidden" name="postado" value="0"><button class="btn peq fant">Desfazer</button></form>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

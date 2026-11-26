@@ -1,0 +1,21 @@
+{# Adicionar podcast pelo link do canal. #}
+<details class="form-novo" id="form-podcast" {% if erro %}open{% endif %}>
+  <summary>{{ icone('link') }}Adicionar podcast pelo link do canal</summary>
+  <form method="post" action="/podcasts/novo" hx-post="/podcasts/novo" hx-target="#form-podcast" hx-swap="outerHTML" hx-disabled-elt="find button" class="nicho-form">
+    {% if erro %}<div class="note bad" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+    <div class="form-grid">
+      <div class="campo"><label for="pn-url">Link do canal no YouTube</label>
+        <input type="url" id="pn-url" name="url" value="{{ url or '' }}" placeholder="https://www.youtube.com/@canaldopodcast" required></div>
+      <div class="campo"><label for="pn-nicho">Nicho</label>
+        <select id="pn-nicho" name="nicho">{% for n in nichos %}<option {{ 'selected' if n == nicho }}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="campo"><label for="pn-perm">Permissão (o que você confirmou)</label>
+        <select id="pn-perm" name="permissao">{% for o in permissoes %}<option {{ 'selected' if o == permissao }}>{{ o }}</option>{% endfor %}</select></div>
+      <div class="campo"><label for="pn-prova">Prova da liberação</label>
+        <input type="text" id="pn-prova" name="prova" value="{{ prova or '' }}" placeholder="link do print, e-mail, DM"></div>
+      <div class="largo row">
+        <button class="btn pri"><span class="rotulo-bt">Adicionar</span><span class="ind">Lendo o canal no YouTube…</span></button>
+        <span class="mut peq">Com permissão liberado, parceria ou campanha, ele já entra como acompanhado.</span>
+      </div>
+    </div>
+  </form>
+</details>
